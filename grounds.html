@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Grounds by Aldar · Rayna Properties</title>
+<meta name="claude:search" content="A cinematic 3D night map of Dubai and Abu Dhabi for off-plan property buyers, with glowing towers, light beams over featured projects and trains moving along the new metro and rail lines. Visitors swipe through project cards or infrastructure news, search an area, and tap a project to fly in and see its community, layouts, prices, payment plan and an enquiry form. Similar to a property investment map or an Airbnb-style map browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet luxury at night; few words, big confident numbers, everything one tap away.
+   IDEA: the city seen from a helicopter after sunset; projects are lit pillars of light you fly into.
+   PICTURE: full-screen 3D Dubai: lit towers, glowing coast, light beams, trains gliding on Blue/Gold/rail lines.
+   COLOUR and TYPE: night sea #03090d, land #0e2124, warm window light #ffd9a0, gold #e9b949 for featured, Blue Line #3aa8ff, rail #b88cff, coral #ff6f59 for news. Inter Tight + Inter.
+   LAYOUT: map is the page; glass chrome only at the edges: brand + search top, mode switch + card carousel bottom, detail sheet right (bottom on phones). */
+:root{color-scheme:dark;--bg:#03090d;--glass:rgba(10,24,28,.72);--glass2:rgba(14,32,37,.94);--line:rgba(255,255,255,.1);--ink:#f2f5f4;--mute:#97a9a6;--gold:#e9b949;--blue:#3aa8ff;--coral:#ff6f59;--rail:#b88cff;--green:#5fd3a0;--r:18px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.01em}
+a{color:#9fd4ff}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stage{position:relative;height:100svh;min-height:600px;max-height:1000px;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#0d2a33 0%,#061419 45%,#03090d 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#gl:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.area{font:500 11px Inter;color:rgba(242,245,244,.5);text-shadow:0 1px 6px #000}
+.stn{font:600 10px Inter;padding:2px 7px;border-radius:9px;background:rgba(3,9,13,.75);border:1px solid currentColor}
+.pin{pointer-events:auto;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;padding:0}
+.pin .pp{display:flex;align-items:center;gap:6px;background:rgba(10,24,28,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px 5px 5px;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:transform .2s,background .2s}
+.pin .dot{width:22px;height:22px;border-radius:50%;background:#f2f5f4;display:grid;place-items:center;color:#03090d;font:700 11px Inter}
+.pin b{font:600 13px "Inter Tight";white-space:nowrap}
+.pin .nm{display:none;font:500 12px Inter;color:#cfdad8;padding-left:2px}
+.pin:hover .pp,.pin.on .pp{transform:scale(1.08);background:#f2f5f4;color:#03090d}
+.pin:hover .nm,.pin.on .nm{display:inline;color:#33413f}
+.pin:hover .dot,.pin.on .dot{background:#03090d;color:#f2f5f4}
+.pin.feat .dot{background:var(--gold);color:#1b1404}
+.npin{pointer-events:auto;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:var(--coral);color:#fff;font:700 12px Inter;cursor:pointer;box-shadow:0 0 0 7px rgba(255,111,89,.22),0 6px 20px rgba(0,0,0,.5)}
+.npin.on{box-shadow:0 0 0 12px rgba(255,111,89,.3),0 6px 20px rgba(0,0,0,.5)}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--line);border-radius:var(--r)}
+.top{position:absolute;top:16px;left:16px;right:16px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:3}
+.top>*{pointer-events:auto}
+.brand{padding:12px 16px}
+.brand small{display:block;font-size:11px;color:var(--gold);font-weight:600;letter-spacing:.02em}
+.brand h1{font-size:clamp(19px,2.2vw,26px)}
+.brand p{margin:3px 0 0;font-size:12px;color:var(--mute)}
+.srch{position:relative;width:min(340px,48vw)}
+.srch input{width:100%;font-size:16px;padding:12px 16px 12px 42px;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px);min-height:46px;color:var(--ink)}
+.srch svg{position:absolute;left:15px;top:15px;opacity:.75;z-index:1;pointer-events:none}
+.res{position:absolute;top:52px;left:0;right:0;padding:6px;display:none}
+.res.show{display:block}
+.res button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.res button:hover,.res button:focus{background:rgba(255,255,255,.08)}
+.res span{color:var(--mute);font-size:12px}
+.side{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
+.side button{width:46px;height:46px;border-radius:14px;cursor:pointer;display:grid;place-items:center;font-size:20px}
+.pop{position:absolute;right:72px;top:50%;transform:translateY(-50%);padding:10px;width:240px;display:none;z-index:4}
+.pop.show{display:block}
+.pop{max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain}
+.pop h3.sub{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.poi{display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;font:500 11.5px/1 inherit;color:#e8eeec;text-shadow:0 1px 3px #000c}
+.poi i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c);box-shadow:0 0 0 2px rgba(10,16,18,.85),0 0 14px var(--c);flex:none}
+.poi i svg{width:13px;height:13px;fill:none;stroke:#0b1112;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.poi span{background:rgba(10,16,18,.72);padding:4px 7px;border-radius:7px;backdrop-filter:blur(4px)}
+.far .poi span{display:none}
+.poi:hover span{display:block}
+.ess{margin-top:4px}.ess li{align-items:center}.ess .ic{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--c);margin-right:8px;vertical-align:middle;flex:none}.ess .ic svg{width:12px;height:12px;fill:none;stroke:#0b1112;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ess li>span{display:flex;align-items:center;min-width:0}.ess .nm{display:block}.ess small{color:var(--mute);display:block;font-size:11.5px;margin-top:2px}.ess b small{text-align:right}
+.pop h3{font-size:13px;color:var(--mute);font-weight:500;padding:4px 8px 6px}
+.tg{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:9px 8px;border-radius:10px;cursor:pointer;min-height:42px;text-align:left}
+.tg:hover{background:rgba(255,255,255,.06)}
+.tg .sw{width:12px;height:12px;border-radius:50%;flex:none}
+.tg .sl{margin-left:auto;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.15);position:relative;flex:none;transition:background .2s}
+.tg .sl::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg[aria-pressed=true] .sl{background:var(--gold)}
+.tg[aria-pressed=true] .sl::after{transform:translateX(14px)}
+.bottom{position:absolute;left:0;right:0;bottom:14px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+.seg{display:flex;padding:4px;border-radius:999px;gap:2px}
+.seg button{border:0;background:none;padding:9px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px;color:var(--mute)}
+.seg button[aria-selected=true]{background:#f2f5f4;color:#03090d}
+.seg .ct{font-size:11px;opacity:.7;margin-left:5px}
+.rail{width:100%;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 6px;scrollbar-width:none;scroll-padding-inline:16px}
+.rail::-webkit-scrollbar{display:none}
+.rail>:first-child{margin-left:auto}.rail>:last-child{margin-right:auto}
+.card{flex:0 0 272px;scroll-snap-align:start;cursor:pointer;text-align:left;padding:0;overflow:hidden;color:var(--ink);transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px)}
+.card.on{border-color:rgba(233,185,73,.8);box-shadow:0 0 0 1px rgba(233,185,73,.5),0 14px 40px rgba(0,0,0,.45)}
+.card .art{height:70px;position:relative;overflow:hidden}
+.card .art svg,.card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .art em{position:absolute;left:12px;top:10px;font:600 11px Inter;font-style:normal;padding:3px 8px;border-radius:8px;background:rgba(3,9,13,.6)}
+.card .bd{padding:10px 14px 12px}
+.card h3{font-size:16px}
+.card .ar{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;gap:8px}
+.card .pr{font:700 18px "Inter Tight";white-space:nowrap}
+.card .ho{font-size:12px;color:var(--mute);white-space:nowrap}
+.ncard{flex:0 0 300px;scroll-snap-align:start;padding:14px;text-align:left;cursor:pointer;color:var(--ink)}
+.ncard.on{border-color:rgba(255,111,89,.8)}
+.ncard small{color:var(--mute);font-size:12px}
+.ncard h3{font-size:15px;margin:4px 0 8px;line-height:1.25}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px}
+.up{background:rgba(95,211,160,.15);color:var(--green)}
+.warn{background:rgba(255,111,89,.15);color:#ffab9c}
+.story{position:absolute;left:16px;top:120px;width:360px;max-height:calc(100% - 340px);overflow:auto;padding:18px;z-index:3;display:none}
+.story.show{display:block}
+.story h2{font-size:21px;margin:6px 44px 10px 0}
+.story p{margin:0 0 10px;font-size:14px;color:#d3dedc}
+.story .x{position:absolute;right:10px;top:10px}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:18px;display:grid;place-items:center}
+.sheet{position:absolute;top:12px;right:12px;bottom:12px;width:min(460px,calc(100% - 24px));z-index:6;display:flex;flex-direction:column;background:var(--glass2);border:1px solid var(--line);border-radius:22px;transform:translateX(110%);transition:transform .5s cubic-bezier(.2,.8,.2,1);overflow:hidden;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+.sheet.open{transform:none}
+.hero{position:relative;padding:18px 20px 14px;flex:none}
+.hero .bgart{position:absolute;inset:0;opacity:.6}
+.hero .bgart svg{width:100%;height:100%}.hero .bgart img{width:100%;height:100%;object-fit:cover}.hero.ph .bgart{opacity:1}.hero.ph .bgart::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,18,22,.25) 0%,rgba(6,18,22,.55) 45%,rgba(10,26,30,.97) 100%)}.hero.ph{padding-top:120px}
+.hero>*:not(.bgart){position:relative}
+.hero .x{position:absolute;right:14px;top:14px;z-index:2}
+.hero h2{font-size:clamp(24px,3vw,30px);margin-top:8px;padding-right:44px}
+.hero .sub{color:#cfdad8;font-size:13px;margin-top:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding-right:44px}
+.chp{font-size:11px;font-weight:600;padding:3px 9px;border-radius:9px;background:rgba(3,9,13,.55);border:1px solid var(--line)}
+.chp.g{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kp div{background:rgba(3,9,13,.5);border-radius:12px;padding:9px 10px}
+.kp b{display:block;font:700 18px "Inter Tight";white-space:nowrap}
+.kp span{font-size:11px;color:var(--mute)}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
+.tabs button{border:0;background:none;padding:12px 10px;cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--gold)}
+.pane{flex:1;overflow:auto;padding:16px 20px 20px}
+.pane h3{font-size:15px;margin:16px 0 8px}
+.pane h3:first-child{margin-top:0}
+.pane p{margin:0 0 10px;color:#d3dedc}
+ul.b{margin:0;padding-left:18px}ul.b li{margin:5px 0;color:#d3dedc}
+.plan{display:flex;height:34px;border-radius:10px;overflow:hidden;font-size:12px;font-weight:700}
+.plan div{display:grid;place-items:center;color:#03090d;white-space:nowrap;overflow:hidden}
+.note{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.n{text-align:right;white-space:nowrap}
+.lay{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.lay figure{flex:0 0 190px;scroll-snap-align:start;margin:0;background:rgba(255,255,255,.04);border-radius:12px;padding:10px}
+.lay figcaption{font-size:12px;margin-top:6px}.lay figure.big{flex-basis:300px}.lay img{width:100%;display:block;border-radius:8px;background:#fff;cursor:zoom-in}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px 14px;padding:0 20px 4px;scrollbar-width:none}.gal::-webkit-scrollbar{display:none}.gal button{flex:0 0 78%;scroll-snap-align:start;border:0;padding:0;background:none;cursor:zoom-in;position:relative;border-radius:12px;overflow:hidden}.gal img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.gal span{position:absolute;left:10px;bottom:8px;font-size:12px;font-weight:600;text-shadow:0 1px 6px #000}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(2,6,8,.92);display:none;place-items:center;padding:20px}.lb.show{display:grid}.lb img{max-width:100%;max-height:82vh;border-radius:10px}.lb p{text-align:center;color:var(--mute);margin:10px 0 0}.lb .x{position:absolute;right:16px;top:16px}.lb .nv{position:absolute;top:50%;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:22px;cursor:pointer}
+.near li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);list-style:none}.near{padding:0;margin:0}.near b{white-space:nowrap}
+.reg{display:flex;gap:4px;margin-top:8px}.reg button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;min-height:32px;color:var(--mute)}.reg button[aria-pressed=true]{background:#f2f5f4;color:#03090d}
+.lay figcaption span{display:block;color:var(--mute)}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:12px;margin:6px 0}
+.bar .t{height:8px;border-radius:4px;background:rgba(255,255,255,.07)}
+.bar .t i{display:block;height:100%;border-radius:4px;background:#5d7572}
+.bar.me .t i{background:var(--gold)}
+.bar.me span{color:var(--gold);font-weight:600}
+.bar .v{text-align:right;white-space:nowrap}
+.foot{flex:none;padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;background:rgba(3,9,13,.35)}
+.cta{flex:1;background:var(--gold);color:#1b1404;border:0;border-radius:14px;padding:13px;font-weight:700;cursor:pointer;min-height:48px;font-size:15px}
+.ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 16px;cursor:pointer;min-height:48px}
+form.lead{display:grid;gap:10px}
+form.lead input:not([type=checkbox]),form.lead select{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(3,9,13,.5);min-height:46px}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ok{background:rgba(95,211,160,.12);border:1px solid rgba(95,211,160,.4);border-radius:12px;padding:14px}
+.toast{position:absolute;left:50%;top:90px;transform:translateX(-50%);padding:8px 14px;font-size:13px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;overflow-wrap:anywhere}
+.toast.show{opacity:1}
+.hint{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-size:13px;color:#cfdad8;padding:9px 16px;z-index:2;transition:opacity .8s;pointer-events:none;white-space:nowrap}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(22px,3vw,32px);margin-bottom:8px}
+.band>p{color:var(--mute);max-width:72ch}
+.scroll{overflow-x:auto}
+.src li{margin:4px 0;font-size:14px}
+/* ---------- investor report ---------- */
+.rep{position:fixed;inset:0;z-index:30;background:#05090b;overflow-y:auto;overflow-x:clip;display:none;scroll-behavior:smooth;scroll-padding-top:64px}
+.rep.show{display:block}
+.rnav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);background:rgba(5,9,11,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.rnav .lk{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}.rnav .lk::-webkit-scrollbar{display:none}
+.rnav .lk a{flex:none;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;padding:8px 10px;border-radius:999px}
+.rnav .lk a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.rnav .cta{flex:none;padding:9px 16px;min-height:40px;font-size:14px}
+.film{position:relative;height:min(86svh,820px);min-height:520px;overflow:hidden;background:#000}
+.film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.02)}
+.film img.on{opacity:1;animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,11,.35) 0%,rgba(5,9,11,0) 30%,rgba(5,9,11,.35) 60%,#05090b 100%)}
+.fcap{position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:clamp(24px,5vw,56px);z-index:2;max-width:1240px;margin:0 auto}
+.fcap small{color:var(--gold);font-weight:600;font-size:13px}
+.fcap h2{font-size:clamp(38px,6vw,72px);line-height:1;margin:6px 0 10px}
+.fcap p{max-width:60ch;color:#dfe7e5;font-size:clamp(15px,1.6vw,18px);margin:0 0 18px}
+.fstats{display:flex;gap:clamp(16px,3vw,40px);flex-wrap:wrap}
+.fstats b{display:block;font:700 clamp(22px,2.6vw,30px) "Inter Tight";white-space:nowrap}
+.fstats span{font-size:12px;color:var(--mute)}
+.fdots{position:absolute;right:max(4vw,16px);top:20px;z-index:2;display:flex;gap:6px}
+.fdots button{width:28px;height:4px;border-radius:2px;border:0;background:rgba(255,255,255,.3);cursor:pointer;padding:0}
+.fdots button.on{background:#fff}
+.fcapt{position:absolute;right:max(4vw,16px);top:34px;z-index:2;font-size:12px;color:#cfdad8}
+.rs{max-width:1240px;margin:0 auto;padding:clamp(36px,6vw,80px) max(4vw,16px);border-bottom:1px solid var(--line)}
+.rs>h2{font-size:clamp(26px,3.4vw,40px);margin-bottom:10px;max-width:24ch}
+.rs>p.lead{color:#cfdad8;font-size:17px;max-width:66ch;margin:0 0 26px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(18px,3vw,40px);align-items:start}
+.tile{background:#0c1518;border:1px solid var(--line);border-radius:18px;padding:20px}
+.tile .big{font:700 clamp(28px,3.2vw,40px) "Inter Tight";line-height:1;color:var(--gold);white-space:nowrap}
+.tile h3{font-size:17px;margin:10px 0 6px}
+.tile p{margin:0;color:#c3d0cd;font-size:14px}
+.bm{margin:6px 0}.bm .r{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:13px;margin:9px 0}
+.bm .t{height:12px;border-radius:6px;background:rgba(255,255,255,.06)}.bm .t i{display:block;height:100%;border-radius:6px;background:#4f6764}
+.bm .r.me .t i{background:linear-gradient(90deg,#b88a2a,#e9b949)}.bm .r.me span{color:var(--gold);font-weight:700}
+.bm .v{text-align:right;white-space:nowrap;font-weight:600}
+.calc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,36px)}
+.ctrls label{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
+.ctrls label:first-child{margin-top:0}
+.useg{display:flex;gap:6px;flex-wrap:wrap}
+.useg button{flex:1;border:1px solid var(--line);background:#0c1518;border-radius:12px;padding:10px;cursor:pointer;text-align:left;min-height:56px}
+.useg button b{display:block;font-size:14px}.useg button span{font-size:12px;color:var(--mute)}
+.useg button[aria-pressed=true]{border-color:var(--gold);background:rgba(233,185,73,.1)}
+@media(max-width:700px){.useg button{flex:1 1 40%;min-height:0}}
+.ctrls input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.ctrls output{float:right;color:var(--ink);font-weight:700}
+.res2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.res2 div{background:#0c1518;border:1px solid var(--line);border-radius:14px;padding:14px}
+.res2 b{display:block;font:700 clamp(20px,2.4vw,26px) "Inter Tight";white-space:nowrap}
+.res2 span{font-size:12px;color:var(--mute)}
+.res2 .hi{border-color:rgba(233,185,73,.6)}.res2 .hi b{color:var(--gold)}
+.sched{margin-top:14px}.sched .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sched .bar2{height:8px;border-radius:4px;background:rgba(255,255,255,.06)}.sched .bar2 i{display:block;height:100%;border-radius:4px;background:#cfdad8}
+.sched .row.ho .bar2 i{background:#5fd3a0}.sched .row .v{text-align:right;white-space:nowrap;font-weight:600}
+.utabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.utabs button{border:1px solid var(--line);background:#0c1518;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600;min-height:42px}
+.utabs button[aria-pressed=true]{background:#f2f5f4;color:#03090d}
+.plimg{background:#fff;border-radius:16px;padding:8px;cursor:zoom-in}.plimg img{width:100%;display:block}
+.dims td:last-child{text-align:right;white-space:nowrap}
+.rbrand{font-weight:600;color:var(--gold);letter-spacing:.02em;white-space:nowrap;font-size:14px}
+.cmp{min-width:720px}.cmp td,.cmp th{text-align:left!important;white-space:nowrap}.cmp tr.me td{color:var(--gold);font-weight:600}
+.mas{columns:3 260px;column-gap:12px}.mas button{display:block;width:100%;margin:0 0 12px;border:0;padding:0;background:none;cursor:zoom-in;border-radius:14px;overflow:hidden;position:relative;break-inside:avoid}
+.mas img{width:100%;display:block;transition:transform .6s}.mas button:hover img{transform:scale(1.04)}
+.mas span{position:absolute;left:12px;bottom:10px;font-size:13px;font-weight:600;text-shadow:0 1px 8px #000}
+.tl{position:relative;padding-left:22px}.tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(#e9b949,#3aa8ff)}
+.tl div{position:relative;margin:0 0 18px}.tl div::before{content:"";position:absolute;left:-21px;top:5px;width:12px;height:12px;border-radius:50%;background:#05090b;border:2px solid var(--gold)}
+.tl b{display:block;font-size:13px;color:var(--gold)}.tl p{margin:2px 0 0;color:#cfdad8;font-size:14px}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}.faq summary{cursor:pointer;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:"+";color:var(--gold);font-size:20px;line-height:1}.faq details[open] summary::after{content:"−"}
+.faq p{color:#c3d0cd;margin:10px 0 0;max-width:70ch}
+.risk li{margin:8px 0;color:#c3d0cd}
+.rsrc{font-size:13px;color:var(--mute)}.rsrc a{color:#9fd4ff}
+.rx{position:fixed;right:14px;top:8px;z-index:40}
+@media(max-width:800px){.g3,.g2,.calc{grid-template-columns:minmax(0,1fr)}.bm .r{grid-template-columns:8em minmax(0,1fr) 4.6em}.rnav .lk{display:none}.rnav{justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.film img.on{animation:none}.film img{transition:none}.rep{scroll-behavior:auto}}
+@media(max-width:700px){
+ .top{left:10px;right:10px;top:10px;flex-direction:column;align-items:stretch;gap:8px}
+ .brand{padding:9px 14px}.brand p{display:none}
+ .srch{width:100%}
+ .side{top:auto;bottom:236px;right:10px;transform:none}
+ .side #bIn,.side #bOut{display:none}
+ .pop{right:64px;top:auto;bottom:236px;transform:none}
+ .card{flex-basis:78vw}.ncard{flex-basis:82vw}
+ .story{left:10px;right:10px;width:auto;top:auto;bottom:228px;max-height:38%}
+ .sheet{top:auto;left:0;right:0;bottom:0;width:100%;height:90%;border-radius:22px 22px 0 0;transform:translateY(105%)}
+ .kp b{font-size:16px}
+ .bar{grid-template-columns:7em minmax(0,1fr) 5em}
+ .r2{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.sheet,.card,.pin .pp{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="gl" aria-label="3D map of Dubai. Drag to move, scroll or pinch to zoom."></canvas>
+  <div id="labels"></div>
+  <div class="hint glass" id="hint">Loading the city…</div>
+
+  <div class="top">
+    <div class="brand glass"><small>Rayna Properties</small><h1>UAE off-plan map</h1><p>See what's being built and where to buy. Updated 10 Dec 2026.</p><div class="reg" id="reg" role="group" aria-label="Region"><button type="button" data-r="dxb" aria-pressed="true">Dubai</button><button type="button" data-r="auh" aria-pressed="false">Abu Dhabi</button><button type="button" data-r="uae" aria-pressed="false">Both</button></div></div>
+    <div class="srch">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M11 11l4 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search a project, area or place" autocomplete="off" aria-label="Search">
+      <div class="res glass" id="res" role="listbox"></div>
+    </div>
+  </div>
+
+  <div class="side">
+    <button class="glass" type="button" id="bLay" aria-label="Map layers" title="Layers"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l8 4-8 4-8-4z" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 10l8 4 8-4M2 14l8 4 8-4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+    <button class="glass" type="button" id="bIn" aria-label="Zoom in">+</button>
+    <button class="glass" type="button" id="bOut" aria-label="Zoom out">−</button>
+    <button class="glass" type="button" id="bHome" aria-label="Show all of Dubai" title="Show all of Dubai"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5M16 7V2h-5M2 11v5h5M16 11v5h-5" fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>
+  </div>
+  <div class="pop glass" id="pop"><h3>Show on map</h3><div id="lays"></div><h3 class="sub">Places</h3><div id="plays"></div></div>
+
+  <aside class="story glass" id="story" aria-live="polite"></aside>
+
+  <div class="bottom">
+    <div class="seg glass" role="tablist" aria-label="Browse">
+      <button type="button" role="tab" aria-selected="true" data-m="p">Projects<span class="ct" id="cP"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-m="n">What's changing<span class="ct" id="cN"></span></button>
+    </div>
+    <div class="rail" id="rail" aria-label="Cards"></div>
+  </div>
+
+  <aside class="sheet" id="sheet" aria-live="polite"></aside>
+  <div class="toast glass" id="toast" role="status"></div>
+  <div class="lb" id="lb" role="dialog" aria-label="Image viewer"><button class="x" type="button" id="lbx" aria-label="Close">×</button><button class="nv" type="button" id="lbp" style="left:16px" aria-label="Previous image">‹</button><figure style="margin:0"><img id="lbi" alt=""><p id="lbc"></p></figure><button class="nv" type="button" id="lbn" style="right:16px" aria-label="Next image">›</button></div>
+</div>
+
+<section class="band">
+  <h2>All projects side by side</h2>
+  <p>Starting prices are the lowest listed by each developer. Price per sq ft is estimated from the smallest listed unit.</p>
+  <div class="scroll"><table id="ctab"></table></div>
+</section>
+<section class="band">
+  <h2>Sources</h2>
+  <p>News comes from Dubai Media Office and UAE press. Project figures come from developer listings and change often, so confirm them before booking. Lines and stations are drawn from published route maps and are approximate.</p>
+  <ul class="src" id="srcs"></ul>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* =====================================================================
+   PROJECTS: Rayna chooses these. Each block is one pin on the map.
+   Copy a block, change the values, and it appears everywhere:
+   pin, card, detail sheet, comparison table and search.
+   featured:true gives a gold pin and a gold light beam.
+   sample:true shows a small "Sample" label until it is replaced.
+   ===================================================================== */
+const SOLO='grounds'; // set to a project id to make a single-project page
+const PROJECTS=[
+ {id:'equinox',name:'Equinox Residences',developer:'Modon',area:'AlMarkaz ADGM, Abu Dhabi',region:'auh',lon:54.389,lat:24.507,priceFrom:3100000,smallestSqft:958,handover:'Sep 2030',paymentPlan:[5,35,60],status:'New launch',featured:true,sample:false,
+  img:'img/equinox/entrance.jpg',
+  gallery:[['img/equinox/entrance.jpg','Arrival'],['img/equinox/skyterrace.jpg','Sky terrace'],['img/equinox/living.jpg','Living room'],['img/equinox/dining.jpg','Dining'],['img/equinox/bedroom.jpg','Bedroom'],['img/equinox/amenities.jpg','Podium amenities'],['img/equinox/masterplan.jpg','AlMarkaz ADGM masterplan'],['img/equinox/district.jpg','AlMarkaz skyline']],
+  units:[['Meridian, 1 bed','89 sq m (958 sq ft) avg','from AED 3.1M','img/equinox/plan-meridian.jpg'],['Solstice, 2 bed + maid','148 sq m (1,593 sq ft) avg','from AED 4.9M','img/equinox/plan-solstice.jpg'],['Aurora, 2 bed + maid','175 sq m (1,884 sq ft) avg','from AED 6.1M','img/equinox/plan-aurora.jpg']],
+  community:'AlMarkaz ADGM is Modon\'s new 1.3 million sq m financial district beside Al Maryah Island, unveiled on 7 Dec 2026: 14,000+ homes for 50,000+ residents, 2,000+ headquarters, a 70-berth marina, 6 km of waterfront and its own high-speed rail station. Equinox Residences stands next to the twin L\'IMAD Towers and connects directly to the Equinox Hotel Abu Dhabi.',
+  highlights:['The UAE\'s first Equinox-branded residences, connected to the Equinox Hotel and a flagship Equinox Health Club.','Resident-only strength floor, recovery studios, treatment rooms, yoga studio, sky terrace, cinema and 24/7 concierge.','Easy plan: 5% on booking, 35% over six instalments to Dec 2029, 60% on handover in Sep 2030.','Planned high-speed rail from AlMarkaz station to DIFC in about 30 minutes.'],
+  toKnow:['The district masterplan was only unveiled this week, so most of AlMarkaz is still to be built.','60% is due at handover.','Sizes shown are the developer\'s average GSA; brochure plans show 91, 157 and 175 sq m.'],
+  nearby:[['The Galleria Al Maryah','3 min drive'],['Louvre Abu Dhabi','5 min drive'],['Disneyland Abu Dhabi (planned)','20 min drive'],['Zayed International Airport','25 min drive'],['DIFC, Dubai','30 min by planned high-speed rail']],
+  link:['Modon brochure and factsheet','https://www.modon.com']},
+ {id:'grounds',name:'The Grounds',developer:'Aldar with Dubai Holding',area:'Next to Dubai Silicon Oasis',region:'dxb',lon:55.372,lat:25.140,priceFrom:2650000,smallestSqft:2121,handover:'Q1 2031',paymentPlan:[5,55,40],status:'New launch',featured:true,sample:false,
+  img:'img/grounds/aerial-night.jpg',cardNear:'Blue Line station planned at its edge',
+  gallery:[['img/grounds/aerial-night.jpg','The Grounds at night'],['img/grounds/skyline.jpg','Downtown on the horizon'],['img/grounds/life-club.jpg','The Life Club'],['img/grounds/club-pool.jpg','Clubhouse pool'],['img/grounds/trails.jpg','Running trails'],['img/grounds/parks.jpg','Parks and water'],['img/grounds/townhouse.jpg','Townhouses'],['img/grounds/twin-villa.jpg','Twin villas'],['img/grounds/villa-4.jpg','4 bed villa'],['img/grounds/living.jpg','Living room, light palette'],['img/grounds/dining.jpg','Kitchen and dining'],['img/grounds/interior.jpg','Interiors'],['img/grounds/vital-house.jpg','Vital House, later phase'],['img/grounds/masterplan.jpg','Masterplan aerial'],['img/grounds/siteplan.jpg','Phase 1: Arden 1 and Arden 3B']],
+  units:[['3 bed townhouse','2,121 sq ft · plot 1,615 sq ft','from AED 2.65M','img/grounds/plan-th3.jpg'],['4 bed townhouse','2,642 sq ft · plot 2,368 sq ft','from AED 3.40M','img/grounds/plan-th4.jpg'],['4 bed twin villa','3,232 sq ft · plot 2,971 sq ft','from AED 4.50M','img/grounds/plan-twin4.jpg'],['3 bed villa','3,039 sq ft · plot 3,466 sq ft','avg AED 4.20M','img/grounds/plan-v3.jpg'],['4 bed villa','3,553 sq ft · plot 3,961 sq ft','avg AED 5.00M','img/grounds/plan-v4.jpg']],
+  community:'The Grounds is Aldar and Dubai Holding\'s new master community in Dubai\'s eastern growth corridor, beside Dubai Silicon Oasis and Academic City. It covers nearly 4 million sq m with 12,000+ planned homes, 680,000+ sq m of parks, 29 km of trails, Grade A offices, a hospital, two schools, 60+ shops and a planned Blue Line metro station along its edge. Phase 1 releases 1,081 townhouses and villas.',
+  highlights:['Lowest starting price per sq ft among five current townhouse launches from Emaar, Sobha, Binghatti and Danube (Rayna comparison, Dec 2026).','5% to book. 60/40 standard plan, or 80/20 with a 2% rebate, or full payment with 4% off.','Phase 1 includes the Life Club, a cluster clubhouse, retail centre, mosque and parks.','Next to the AED 12.8bn Silicon Oasis expansion, planned for 6,500 companies.'],
+  toKnow:['Handover is Q1 2031.','40% is due at handover on the standard plan.','The map pin is approximate.','Villa prices are averages, not starting prices.'],
+  nearby:[['Dubai Silicon Oasis','5 min drive'],['Dubai International Academic City','5 min drive'],['The Dubai Mall','20 min drive'],['Business Bay','20 min drive'],['Dubai Creek Harbour','20 min drive'],['Downtown Dubai','25 min drive'],['Global Village','25 min drive'],['Dubai International Airport','25 min drive'],['Al Maktoum International','35 min drive']],
+  link:['Aldar','https://www.aldar.com']},
+ {id:'expo-living',name:'Emaar Expo Living',developer:'Emaar',area:'Expo City Dubai',lon:55.160,lat:24.968,priceFrom:1400000,smallestSqft:null,handover:'Q1 2029',paymentPlan:null,status:'On sale',featured:false,sample:true,
+  units:[['1 bed','to be confirmed','from AED 1.40M']],
+  community:'Expo City Dubai is the former Expo 2020 site, now a master-planned district with parks, the Expo Red Line station, and easy reach of the Etihad Rail Dubai station and Al Maktoum International.',
+  highlights:['Below the Dubai off-plan median entry price of AED 1.77M.','Red Line on site; Etihad Rail Dubai station and the airport expansion nearby.'],
+  toKnow:['Payment plan and sizes not yet published.'],
+  link:['Property Finder','https://www.propertyfinder.ae/en/new-projects/lp/dubai/expo-city']},
+ {id:'creek-haven',name:'Creek Haven',developer:'Emaar',area:'Dubai Creek Harbour',lon:55.356,lat:25.196,priceFrom:1868888,smallestSqft:728,handover:'Q1 2030',paymentPlan:[10,70,20],status:'Resale',featured:false,sample:true,
+  units:[['1 bed','728 to 876 sq ft','from AED 1.87M'],['2 bed','1,190 to 1,249 sq ft','from AED 3.27M'],['3 bed','1,860 to 1,871 sq ft','on request']],
+  community:'Emaar\'s waterfront district beside Ras Al Khor wildlife sanctuary, minutes from Downtown and DXB. Home to the future Blue Line Creek Harbour station, planned as the world\'s tallest metro station.',
+  highlights:['Blue Line station in the community from 2029.','Sold out at launch.'],
+  toKnow:['Resale premiums vary by unit.'],
+  link:['Property Finder','https://www.propertyfinder.ae/en/new-projects/emaar-properties/creek-haven']},
+ {id:'palm-central',name:'Palm Central Residences',developer:'Nakheel',area:'Palm Jebel Ali',lon:54.998,lat:25.006,priceFrom:2700000,smallestSqft:null,handover:'Sep 2030',paymentPlan:null,status:'On sale',featured:false,sample:true,
+  units:[['1 bed','to be confirmed','from AED 2.7M'],['2 bed','to be confirmed','AED 4.3M'],['3 bed','to be confirmed','AED 7.5M'],['4 bed','to be confirmed','AED 12.4M'],['5 bed townhouse','to be confirmed','from AED 14.9M']],
+  community:'Palm Jebel Ali is twice the size of Palm Jumeirah, with 16 fronds and over 90 km of beachfront, planned for 35,000 families and 80 hotels.',
+  highlights:['Apartment entry into the new Palm.','222 beachfront homes.'],
+  toKnow:['Payment plan not reported.'],
+  link:['The National','https://www.thenationalnews.com/business/property/2026/06/24/nakheel-launches-222-homes-for-sale-at-palm-jebel-ali-with-prices-from-dh27m/']},
+ {id:'beach-res',name:'Beach Residences',developer:'Nakheel',area:'Dubai Islands',lon:55.304,lat:25.300,priceFrom:2600000,smallestSqft:1036,handover:'Q1 2027',paymentPlan:[20,60,20],status:'Enquire',featured:false,sample:true,
+  units:[['1 bed','about 1,036 sq ft','from AED 2.6M'],['2 bed','to be confirmed','on request'],['3 bed','up to 2,358 sq ft','on request']],
+  community:'Nakheel\'s island district off Deira, with a new 3 km beach on the western shoreline due by 2027.',
+  highlights:['Handover in early 2027.'],
+  toKnow:['Busy supply pipeline in Dubai Islands.'],
+  link:['Property Finder','https://www.propertyfinder.ae/en/new-projects/nakheel/beach-residences-dubai-islands']},
+ {id:'binghatti-circle',name:'Binghatti Circle',developer:'Binghatti',area:'JVC',lon:55.203,lat:25.064,priceFrom:675000,smallestSqft:373,handover:'Q2 2027',paymentPlan:[20,50,30],status:'Resale',featured:false,sample:true,
+  units:[['Studio','373 to 404 sq ft','from AED 675K'],['1 bed','762 to 765 sq ft','from AED 1.0M'],['2 bed','1,163 to 1,178 sq ft','from AED 1.6M'],['3 bed','1,552 sq ft','from AED 2.3M']],
+  community:'Jumeirah Village Circle, Dubai\'s busiest rental district, gets its first metro station on the new Gold Line by 2032.',
+  highlights:['Lowest entry price on the map.','Gold Line JVC station planned.'],
+  toKnow:['Heavy supply in JVC.'],
+  link:['Property Finder','https://www.propertyfinder.ae/en/new-projects/binghatti-developers/binghatti-circle']}
+];
+
+/* ---------- NEWS: what's changing in the city ---------- */
+const NEWS=[
+ {id:'blue',title:'Blue Line 30% built, opens 9 Sep 2029',date:'22 Nov 2026',tag:'up',ll:[55.372,25.180],zones:[[55.348,25.200,2.2],[55.405,25.163,2.5],[55.385,25.120,2.2],[55.413,25.103,2],[55.420,25.218,2],[55.353,25.222,1.6]],
+  body:'14 stations on two branches link Creek Harbour, Festival City, International City, Silicon Oasis, Academic City, Mirdif and Al Warqa to DXB. Creek Harbour gets the world\'s tallest metro station.',
+  impact:'Analysts quoted by Khaleej Times expect metro access to lift prices and rents by up to 25% near new stations.',
+  src:[['Gulf Today','https://www.gulftoday.ae/news/2026/11/22/dubai-metro-blue-line-project-is-30-complete-and-to-be-operational-on-sep9-2029'],['Gulf News','https://gulfnews.com/uae/dubai-metro-blue-line-expands-with-14-new-stations-1.500342829']]},
+ {id:'gold',title:'Gold Line approved: 42 km, 18 stations, AED 34bn',date:'22 Apr 2026',tag:'up',ll:[55.300,25.120],zones:[[55.209,25.058,2.4],[55.230,25.090,2],[55.300,25.165,2],[55.262,25.208,1.6],[55.275,25.262,1.6]],
+  body:'Fully underground from Al Ghubaiba through City Walk, Business Bay, Meydan, MBR Gardens, Al Barsha South and JVC to Jumeirah Golf Estates. Opens 9 Sep 2032.',
+  impact:'JVC and Al Barsha South get metro access for the first time, with Etihad Rail interchanges at Meydan and Jumeirah Golf Estates.',
+  src:[['Dubai Media Office','https://www.mediaoffice.ae/en/news/2026/april/22-04/mohammed-bin-rashid-approves-dubai-metro-gold-line']]},
+ {id:'rail',title:'Etihad Rail passenger trains now run from Dubai',date:'30 Sep 2026',tag:'up',ll:[55.158,25.012],zones:[[55.158,25.012,3.5]],
+  body:'Trains link Abu Dhabi, Dubai and Fujairah. The Dubai station has a footbridge to Jumeirah Golf Estates metro. Fares from AED 39.',
+  impact:'Expo City, Jumeirah Golf Estates, Al Furjan and Dubai South become realistic homes for Abu Dhabi commuters.',
+  src:[['Gulf News','https://gulfnews.com/living-in-uae/transport/etihad-rail-officially-inaugurates-dubai-station-ahead-of-september-30-services-1.500690946']]},
+ {id:'dwc',title:'AED 128bn Al Maktoum International expansion',date:'Ongoing',tag:'up',ll:[55.161,24.896],zones:[[55.161,24.896,6]],
+  body:'Al Maktoum International (DWC) is being expanded to take over from DXB as Dubai\'s main airport over the coming decade.',
+  impact:'Press reports link the project to price growth across Dubai South and nearby areas.',
+  src:[['Khaleej Times','https://www.khaleejtimes.com/business/dh128b-al-maktoum-international-airport-project-fuels-real-estate-boom-in-dubai-south']]},
+ {id:'loop',title:'Dubai Loop: underground link from DIFC to Dubai Mall',date:'4 Feb 2026',tag:'up',ll:[55.280,25.206],zones:[[55.279,25.205,1.4]],
+  body:'Phase 1 links Burj Khalifa, DIFC 2, Zabeel Dubai Mall parking and ICD Brookfield Place. The full network plans 19 stations over 22.2 km for AED 2bn.',
+  impact:'Strengthens the Downtown and DIFC core.',
+  src:[['The National','https://www.thenationalnews.com/news/uae/2026/02/04/dubai-loop-rta-underground-road']]},
+ {id:'pja',title:'Palm Jebel Ali enters delivery phase',date:'24 Jun 2026',tag:'up',ll:[54.995,25.003],zones:[[54.995,25.003,4]],
+  body:'Nakheel awarded over AED 3.5bn of contracts for 544 villas and launched 222 beachfront homes from AED 2.7M.',
+  impact:'Visible construction tends to lift confidence in a new island.',
+  src:[['The National','https://www.thenationalnews.com/business/property/2026/06/24/nakheel-launches-222-homes-for-sale-at-palm-jebel-ali-with-prices-from-dh27m/']]},
+ {id:'di',title:'Dubai Islands gets a new 3 km beach by 2027',date:'2026',tag:'up',ll:[55.292,25.296],zones:[[55.300,25.297,2.4]],
+  body:'Nakheel awarded the marine works contract to upgrade the western shoreline.',
+  impact:'Adds beach frontage to Dubai\'s busiest off-plan district.',
+  src:[['Khaleej Times','https://www.khaleejtimes.com/business/dubai-islands-to-get-stunning-new-beach-as-3km-shoreline-undergoes-upgrade-by-2027']]},
+ {id:'markaz',title:'AlMarkaz ADGM: new Abu Dhabi financial district unveiled',date:'7 Dec 2026',tag:'up',region:'auh',ll:[54.392,24.512],zones:[[54.389,24.507,2.2]],
+  body:'Modon\'s 1.3 million sq m masterplan adds 14,000+ homes, 2,000+ company headquarters, seven hotels including the UAE\'s first Equinox hotel and residences, and the twin L\'IMAD Towers.',
+  impact:'A planned high-speed rail station puts DIFC about 30 minutes away, tying Abu Dhabi\'s new business core to Dubai.',
+  src:[['The National','https://thenationalnews.com/news/uae/2026/12/07/sheikh-khaled-reviews-masterplan-for-new-abu-dhabi-business-district'],['WAM','https://www.wam.ae/en/article/c3mrirq-khaled-bin-mohamed-bin-zayed-reviews-almarkaz-adgm']]},
+ {id:'mkt',title:'Market cools: buyers get pickier',date:'Q3 2026',tag:'warn',ll:null,zones:[],
+  body:'About 50,000 units launched in 2026, roughly a third of last year. Q3 residential sales were about AED 72.6bn and ready-home sales rose 16%. The median off-plan entry price is AED 1.77M across 844 projects. Population grows by about 6,000 a week.',
+  impact:'Location and delivery matter more than ever, which is why infrastructure is on this map.',
+  src:[['Dubai Chronicle','https://www.dubaichronicle.com/2026/10/27/dubai-off-plan-launches-unique-architecture/'],['Cavendish Maxwell via Zawya','https://www.zawya.com/en/press-release/research-studies/dubai-residential-sales-values-top-aed72.6-billion-in-q3-2026-cavendish-maxwell-1518343'],['Khaleej Times','https://www.khaleejtimes.com/business/property/dubai-ready-home-sales-jump-16-as-buyers-shift-away-from-off-plan-properties'],['VILA Off Plan Index','https://vila.ae/dubai-off-plan-index/']]}
+];
+
+const LINES={
+ red:{col:0x8fa3a0,r:.06,pts:[[55.392,25.230],[55.352,25.248],[55.316,25.266],[55.303,25.254],[55.285,25.226],[55.269,25.201],[55.260,25.191],[55.244,25.157],[55.200,25.121],[55.162,25.101],[55.139,25.071],[55.127,25.058],[55.096,25.000]]},
+ r2020:{col:0x8fa3a0,r:.06,pts:[[55.127,25.058],[55.130,25.044],[55.143,25.031],[55.155,25.020],[55.160,25.000],[55.150,24.963]]},
+ blue:{name:'Blue Line, 2029',col:0x3aa8ff,r:.09,trains:3,pts:[[55.333,25.219],[55.353,25.222],[55.348,25.200],[55.370,25.182],[55.405,25.163],[55.385,25.120],[55.413,25.103]],
+   st:[['Al Jaddaf',55.333,25.219],['Festival City',55.353,25.222],['Creek Harbour',55.348,25.200],['Ras Al Khor',55.370,25.182],['International City 1',55.405,25.163],['Silicon Oasis',55.385,25.120],['Academic City',55.413,25.103],['Centrepoint',55.392,25.230],['Mirdif',55.420,25.218],['Al Warqa',55.420,25.190]]},
+ blue2:{col:0x3aa8ff,r:.09,trains:1,pts:[[55.392,25.230],[55.420,25.218],[55.420,25.190],[55.405,25.163]]},
+ gold:{name:'Gold Line, 2032',col:0xe9b949,r:.09,trains:3,pts:[[55.289,25.266],[55.275,25.262],[55.262,25.208],[55.264,25.187],[55.300,25.165],[55.320,25.150],[55.300,25.120],[55.230,25.090],[55.209,25.058],[55.155,25.020]],
+   st:[['Al Ghubaiba',55.289,25.266],['Mina Rashid',55.275,25.262],['City Walk',55.262,25.208],['Business Bay',55.264,25.187],['Meydan',55.300,25.165],['Nad Al Sheba',55.320,25.150],['MBR Gardens',55.300,25.120],['Al Barsha South',55.230,25.090],['JVC',55.209,25.058],['Jumeirah Golf Estates',55.155,25.020]]},
+ rail:{name:'Etihad Rail',col:0xb88cff,r:.08,trains:3,pts:[[54.55,24.37],[54.66,24.55],[54.78,24.74],[54.90,24.88],[55.05,24.95],[55.158,25.012],[55.26,25.04],[55.40,25.10],[55.62,25.19]],st:[['Etihad Rail Dubai',55.158,25.012],['Etihad Rail Abu Dhabi',54.55,24.37]]},
+ hsr:{name:'High-speed rail (planned)',col:0xff9ad5,r:.07,trains:2,pts:[[54.389,24.511],[54.47,24.57],[54.62,24.70],[54.80,24.84],[54.98,24.97],[55.12,25.08],[55.22,25.16],[55.281,25.212]],st:[['AlMarkaz station',54.389,24.511]]},
+ loop:{col:0x5fe1e6,r:.08,trains:1,pts:[[55.282,25.212],[55.279,25.214],[55.285,25.200],[55.274,25.197]]}
+};
+const AREAS=[['Downtown',55.274,25.197,46,1.5,3],['Business Bay',55.262,25.186,48,1.2,1.8],['DIFC',55.281,25.212,26,1.2,1.6],['Dubai Marina',55.140,25.080,64,1.5,2.6],['JLT',55.145,25.069,32,1,1.5],['Deira',55.315,25.268,60,2.2,.7],['Bur Dubai',55.295,25.250,52,2,.7],['Creek Harbour',55.350,25.200,32,1.1,1.5],['Festival City',55.355,25.222,18,.9,.6],['JVC',55.209,25.058,56,1.6,.7],['Al Barsha',55.200,25.105,40,1.8,.6],['Expo City',55.150,24.963,22,1.2,.5],['Dubai South',55.170,24.880,30,2,.4],['Silicon Oasis',55.385,25.120,30,1.4,.5],['Academic City',55.413,25.103,14,1.2,.3],['Mirdif',55.420,25.218,40,1.6,.25],['International City',55.405,25.163,40,1.5,.3],['Meydan',55.300,25.160,26,1.6,.5],['Palm Jumeirah',55.138,25.118,24,1.6,.8],['Dubai Islands',55.300,25.297,20,1.2,.5],['Palm Jebel Ali',54.995,25.003,14,1.6,.4],['Al Quoz',55.230,25.140,30,1.8,.3],['Jumeirah',55.235,25.180,40,2.6,.25],['City Walk',55.262,25.208,16,.8,.6],['Al Maryah Island',54.392,24.500,30,.9,2.2],['AlMarkaz ADGM',54.386,24.511,18,.9,1.4],['Al Reem Island',54.405,24.494,46,1.3,1.6],['Downtown Abu Dhabi',54.365,24.483,70,2.2,1.1],['Saadiyat Island',54.43,24.545,24,2,.35],['Yas Island',54.605,24.49,24,2,.4],['Al Raha',54.54,24.45,24,1.6,.5]];
+
+/* ---------- helpers ---------- */
+const P=(lon,lat)=>[(lon-55.2)*101,-(lat-25.1)*111];
+const fmt=v=>v>=1e6?'AED '+(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'AED '+Math.round(v/1e3)+'K';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hs=u=>{try{history.replaceState(null,'',u)}catch(e){}};
+const $=id=>document.getElementById(id);
+const psf=p=>p.smallestSqft?Math.round(p.priceFrom/p.smallestSqft/10)*10:null;
+const stage=$('stage'),labelsEl=$('labels');
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)};
+const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360;
+let artN=0;
+function art(p){if(p.img)return '<img src="'+esc(p.img)+'" alt="" loading="lazy">';const h=hue(p.area),f=p.featured,id='g'+(artN++);return '<svg viewBox="0 0 300 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl('+h+' 45% 24%)"/><stop offset="1" stop-color="'+(f?'#5a430f':'hsl('+(h+40)+' 40% 9%)')+'"/></linearGradient></defs><rect width="300" height="80" fill="url(#'+id+')"/>'+
+ Array.from({length:16},(_,i)=>{const w=9+((i*37+h)%13),x=140+i*10-((i*13)%9),hh=16+((i*53+h)%50);return '<rect x="'+x+'" y="'+(80-hh)+'" width="'+w+'" height="'+hh+'" fill="rgba(255,225,170,'+(.07+((i*7)%5)/35)+')"/>'}).join('')+
+ '<rect x="214" y="0" width="4" height="80" fill="'+(f?'#e9b949':'#bfe6ff')+'" opacity=".6"/><circle cx="216" cy="74" r="10" fill="'+(f?'#e9b949':'#bfe6ff')+'" opacity=".35"/></svg>'}
+
+/* ---------- 3D scene ---------- */
+const cv=$('gl');let R=null;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.outputEncoding=THREE.sRGBEncoding}catch(e){$('hint').textContent='This browser has 3D turned off. Use the cards below to browse.'}
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x061419,60,230);
+const cam=new THREE.PerspectiveCamera(40,1,.1,500);
+const ctl=new THREE.MapControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.32;ctl.minDistance=4;ctl.maxDistance=190;ctl.screenSpacePanning=false;ctl.zoomSpeed=.9;ctl.autoRotateSpeed=.35;
+scene.add(new THREE.HemisphereLight(0x8fb8c8,0x03090d,.45));
+const moon=new THREE.DirectionalLight(0xbcd4ff,.55);moon.position.set(-30,60,-20);scene.add(moon);
+const warm=new THREE.DirectionalLight(0xffb070,.35);warm.position.set(40,20,40);scene.add(warm);
+
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const glowTex=canvasTex(64,64,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.6)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
+const beamTex=canvasTex(8,128,(g,w,h)=>{const r=g.createLinearGradient(0,0,0,h);r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.7,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+const winTex=canvasTex(32,64,(g,w,h)=>{g.fillStyle='#1a2a2e';g.fillRect(0,0,w,h);let s=3;const rr=()=>(s=(s*16807)%2147483647)/2147483647;for(let y=2;y<h;y+=4)for(let x=2;x<w;x+=4){const r=rr();g.fillStyle=r>.55?(r>.9?'#fff1d0':'#ffcf8a'):'#0d1a1d';g.fillRect(x,y,2,2)}});
+winTex.magFilter=THREE.NearestFilter;
+
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x041219,roughness:.35,metalness:.4}));sea.rotation.x=-Math.PI/2;sea.position.y=-.05;scene.add(sea);
+const shapeFrom=lls=>{const s=new THREE.Shape();lls.forEach(([lo,la],i)=>{const[x,z]=P(lo,la);i?s.lineTo(x,-z):s.moveTo(x,-z)});return s};
+function slab(shape,h,col){const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,roughness:.95}));scene.add(m);return m}
+const COAST=[[54.28,24.44],[54.32,24.475],[54.35,24.505],[54.375,24.525],[54.41,24.522],[54.46,24.56],[54.52,24.60],[54.60,24.66],[54.68,24.74],[54.76,24.83],[54.80,24.89],[54.95,24.96],[55.02,24.99],[55.07,25.03],[55.10,25.06],[55.13,25.085],[55.16,25.11],[55.19,25.135],[55.22,25.16],[55.245,25.19],[55.265,25.22],[55.28,25.245],[55.295,25.265],[55.31,25.278],[55.33,25.29],[55.36,25.305],[55.40,25.335],[55.45,25.37],[55.55,25.43]];
+slab(shapeFrom([...COAST,[55.75,25.45],[55.75,24.20],[54.28,24.20]]),.3,0x081a1c);
+[[54.43,24.545,3.2,1.8,.5],[54.405,24.497,1.4,1.1,.2],[54.605,24.49,2.6,2,.3],[54.33,24.505,1.6,.6,.8]].forEach(([lo,la,a,b,r])=>{const[x,z]=P(lo,la);const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.3,32),new THREE.MeshStandardMaterial({color:0x0f2629,roughness:.9}));m.scale.set(a,1,b);m.rotation.y=r;m.position.set(x,.15,z);scene.add(m)});
+{const pts=COAST.map(([lo,la])=>{const[x,z]=P(lo,la);return new THREE.Vector3(x,.31,z)});scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,.05,4),new THREE.MeshBasicMaterial({color:0xe8d6a8})))}
+const road=new THREE.MeshBasicMaterial({color:0x2c5254,transparent:true,opacity:.75});
+[[[54.90,24.93],[55.05,25.00],[55.14,25.06],[55.20,25.10],[55.25,25.15],[55.275,25.19],[55.29,25.23],[55.31,25.255]],[[55.05,24.92],[55.15,24.97],[55.25,25.03],[55.33,25.09],[55.40,25.16],[55.43,25.25]],[[55.10,24.95],[55.20,25.00],[55.30,25.06],[55.37,25.12],[55.39,25.20]]].forEach(r=>{const pts=r.map(([lo,la])=>{const[x,z]=P(lo,la);return new THREE.Vector3(x,.31,z)});scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),200,.05,3),road))});
+const creek=[[55.292,25.268],[55.305,25.258],[55.318,25.245],[55.328,25.232],[55.338,25.222],[55.343,25.210],[55.345,25.198],[55.352,25.188],[55.365,25.180]];
+creek.forEach((p,i)=>{if(!i)return;const a=P(...creek[i-1]),b=P(...p);const len=Math.hypot(b[0]-a[0],b[1]-a[1]);const m=new THREE.Mesh(new THREE.BoxGeometry(len+.4,.05,.9),new THREE.MeshStandardMaterial({color:0x06202a,roughness:.3}));m.position.set((a[0]+b[0])/2,.31,(a[1]+b[1])/2);m.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);scene.add(m)});
+const islandMat=new THREE.MeshStandardMaterial({color:0x0f2629,roughness:.9});
+function palm(lon,lat,sc,rot){const[cx,cz]=P(lon,lat);const g=new THREE.Group();
+ const tr=new THREE.Mesh(new THREE.BoxGeometry(.5*sc,.3,4*sc),islandMat);tr.position.set(0,.15,1.2*sc);g.add(tr);
+ for(let i=0;i<16;i++){const a=-Math.PI*.42+i*(Math.PI*.84/15);const f=new THREE.Mesh(new THREE.BoxGeometry(.18*sc,.3,2.4*sc),islandMat);f.position.set(Math.sin(a)*1.3*sc,.15,-Math.cos(a)*1.3*sc);f.rotation.y=-a;g.add(f)}
+ const cr=new THREE.Mesh(new THREE.TorusGeometry(3.1*sc,.14*sc,6,48,Math.PI*1.25),islandMat);cr.rotation.x=Math.PI/2;cr.rotation.z=Math.PI*1.12;cr.position.y=.15;g.add(cr);
+ g.position.set(cx,0,cz);g.rotation.y=rot;scene.add(g)}
+palm(55.138,25.118,1,-.75);palm(54.990,25.005,1.6,-.75);
+[[55.295,25.300,1.6],[55.312,25.302,1.1],[55.322,25.296,.8],[55.285,25.292,.9]].forEach(([lo,la,r])=>{const[x,z]=P(lo,la);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.3,28),islandMat);m.position.set(x,.15,z);scene.add(m)});
+{const[x0,z0]=P(55.17,25.225);for(let i=0;i<70;i++){const a=i*2.4,r=1+Math.sqrt(i)*.55;const m=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.2,6),islandMat);m.position.set(x0+Math.cos(a)*r*1.4,.1,z0+Math.sin(a)*r*.9);scene.add(m)}}
+
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const bCount=AREAS.reduce((s,a)=>s+a[3],0);
+const bMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({map:winTex,emissiveMap:winTex,emissive:0xffffff,emissiveIntensity:.9,color:0x8aa0a0,roughness:.6}),bCount);
+{const d=new THREE.Object3D(),c=new THREE.Color();let i=0;AREAS.forEach(([,lo,la,n,rad,hm])=>{const[cx,cz]=P(lo,la);for(let k=0;k<n;k++){const a=rnd()*6.283,r=Math.sqrt(rnd())*rad;const h=.25+Math.pow(rnd(),2.2)*hm*1.8*(1-r/rad*.6);const w=.22+rnd()*.34;d.position.set(cx+Math.cos(a)*r,.3+h/2,cz+Math.sin(a)*r);d.rotation.y=rnd()*.4;d.scale.set(w,h,w*(.7+rnd()*.6));d.updateMatrix();bMesh.setMatrixAt(i,d.matrix);c.setHSL(.08+rnd()*.5,.15,.6+rnd()*.35);bMesh.setColorAt(i++,c)}})}
+scene.add(bMesh);
+{const[x,z]=P(55.2744,25.1972);const m=new THREE.Mesh(new THREE.CylinderGeometry(.02,.32,6.5,6),new THREE.MeshStandardMaterial({color:0xcfe0e4,emissive:0x6a8fa0,emissiveIntensity:.6}));m.position.set(x,3.55,z);scene.add(m);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff5a4a,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(.8,.8,.8);s.position.set(x,6.9,z);scene.add(s)}
+
+const lineObjs={},trains=[];
+Object.entries(LINES).forEach(([k,L])=>{const pts=L.pts.map(([lo,la])=>{const[x,z]=P(lo,la);return new THREE.Vector3(x,.6,z)});const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.15);
+ const grp=[];const core=new THREE.Mesh(new THREE.TubeGeometry(curve,240,L.r,8),new THREE.MeshBasicMaterial({color:L.col}));scene.add(core);grp.push(core);
+ if(L.trains){const halo=new THREE.Mesh(new THREE.TubeGeometry(curve,240,L.r*2.6,8),new THREE.MeshBasicMaterial({color:L.col,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(halo);grp.push(halo);
+  const len=curve.getLength();for(let i=0;i<L.trains;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(1.1,1.1,1.1);scene.add(s);grp.push(s);trains.push({s,curve,t:i/L.trains,sp:.06/len})}}
+ (L.st||[]).forEach(([,lo,la])=>{const[x,z]=P(lo,la);const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.22,20),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.set(x,.62,z);scene.add(m);grp.push(m)});
+ lineObjs[k]=grp});
+{const[x,z]=P(55.161,24.896);[0,1,2,3].forEach(i=>{const m=new THREE.Mesh(new THREE.BoxGeometry(5.5,.04,.3),new THREE.MeshBasicMaterial({color:0x5d7572}));m.position.set(x-.6+i*.4,.33,z+(i-1.5)*1.3);m.rotation.y=.55;scene.add(m)})}
+
+const beams=[];
+PROJECTS.forEach(p=>{const[x,z]=P(p.lon,p.lat);const col=p.featured?0xe9b949:0xbfe6ff;
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,8,16,1,true),new THREE.MeshBasicMaterial({map:beamTex,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));b.position.set(x,4.3,z);scene.add(b);
+ const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,blending:THREE.AdditiveBlending,depthWrite:false}));g.scale.set(2.2,2.2,2.2);g.position.set(x,.5,z);scene.add(g);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.05,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.36,z);scene.add(ring);
+ beams.push({p,b,g,ring})});
+
+const zones=new THREE.Group();scene.add(zones);
+const zFill=new THREE.MeshBasicMaterial({color:0xff6f59,transparent:true,opacity:.16,depthWrite:false});
+const zRing=new THREE.MeshBasicMaterial({color:0xff8a76,transparent:true,opacity:.85,depthWrite:false});
+function showZones(n){zones.clear();if(!n)return;n.zones.forEach(([lo,la,r])=>{const[x,z]=P(lo,la);const a=new THREE.Mesh(new THREE.CircleGeometry(r,56),zFill);a.rotation.x=-Math.PI/2;a.position.set(x,.37,z);const b=new THREE.Mesh(new THREE.RingGeometry(r-.07,r,72),zRing);b.rotation.x=-Math.PI/2;b.position.set(x,.38,z);zones.add(a,b)})}
+
+/* ---------- HTML labels ---------- */
+const marks=[];
+function mark(el,lo,la,y,kind){const[x,z]=P(lo,la);el.classList.add('lab');labelsEl.appendChild(el);const m={el,v:new THREE.Vector3(x,y,z),kind};marks.push(m);return m}
+AREAS.forEach(([n,lo,la,,rad])=>{const d=document.createElement('div');d.className='area';d.textContent=n;mark(d,lo,la+rad/150,.4,'area')});
+['blue','gold','rail','hsr'].forEach(k=>LINES[k].st.forEach(([n,lo,la])=>{const d=document.createElement('div');d.className='stn';d.style.color='#'+LINES[k].col.toString(16).padStart(6,'0');d.textContent=n;mark(d,lo,la,1,'s-'+k)}));
+[['Al Maktoum International',55.161,24.896,'#97a9a6','area'],['Zayed International',54.65,24.43,'#97a9a6','area'],['To Fujairah',55.58,25.17,'#b88cff','s-rail']].forEach(([n,lo,la,c,k])=>{const d=document.createElement('div');d.className='stn';d.style.color=c;d.textContent=n;mark(d,lo,la,.8,k)});
+PROJECTS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='pin'+(p.featured?' feat':'');b.innerHTML='<span class="pp"><span class="dot">'+(i+1)+'</span><b>'+esc(fmt(p.priceFrom).replace('AED ',''))+'</b><span class="nm">'+esc(p.name)+'</span></span>';b.setAttribute('aria-label',p.name+', '+p.area+', from '+fmt(p.priceFrom));b.onclick=()=>openProject(p.id);p.el=b;mark(b,p.lon,p.lat,8.6,'proj')});
+NEWS.forEach((n,i)=>{if(!n.ll)return;const b=document.createElement('button');b.type='button';b.className='npin';b.textContent=i+1;b.setAttribute('aria-label',n.title);b.onclick=()=>openNews(n.id);n.el=b;mark(b,n.ll[0],n.ll[1],3,'news')});
+
+/* ---------- layers ---------- */
+
+/* ---------- places: airports, ports, hubs, free zones, essentials (approximate positions) ---------- */
+const PIC={
+ air:'<path d="M2 13l8-3V4.5a2 2 0 0 1 4 0V10l8 3v2l-8-1.5V18l2.5 2v1.5L12 20l-4.5 1.5V20l2.5-2v-4.5L2 15z" transform="scale(.75) translate(4 3)"/>',
+ port:'<circle cx="12" cy="5" r="2"/><path d="M12 7v13M5 12H3a9 9 0 0 0 18 0h-2M8 10h8"/>',
+ log:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+ biz:'<path d="M4 21V8l6-3v16M10 21V3l10 4v14M2 21h20M14 9h2M14 13h2M14 17h2"/>',
+ fz:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+ mall:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ hosp:'<path d="M12 5v14M5 12h14"/>',
+ edu:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+ beach:'<path d="M3 20h18M12 20V9"/><path d="M4 9a8 5 0 0 1 16 0z"/>'
+};
+const PCAT=[['air','Airports','#7cc4ff',1,140],['port','Ports','#4fd1c5',1,120],['log','Logistics hubs','#f6ad55',1,90],['biz','Business districts','#f2f5f4',1,90],['fz','Free zones','#b794f4',1,45],['mall','Malls','#f687b3',0,40],['hosp','Hospitals','#fc8181',0,40],['edu','Universities','#9ae6b4',0,40],['beach','Beaches and marinas','#fbd38d',0,40]];
+const PC={};PCAT.forEach(c=>PC[c[0]]={n:c[1],c:c[2],d:c[4]});
+const POIS=[
+ ['air','Dubai International (DXB)',55.3657,25.2532],['air','Al Maktoum International (DWC)',55.161,24.896],['air','Zayed International (AUH)',54.651,24.433],['air','Sharjah International',55.5172,25.3286],
+ ['port','Jebel Ali Port',55.061,25.011],['port','Mina Rashid',55.276,25.267],['port','Dubai Harbour',55.140,25.093],['port','Khalifa Port',54.645,24.806],['port','Zayed Port',54.379,24.524],
+ ['log','Dubai South Logistics District',55.15,24.88],['log','Dubai CommerCity',55.375,25.235],['log','Dubai Industrial City',55.07,24.87],['log','KEZAD',54.70,24.75],
+ ['biz','Downtown Dubai',55.274,25.197],['biz','DIFC',55.281,25.213],['biz','Business Bay',55.262,25.186],['biz','Deira',55.31,25.27],['biz','ADGM, Al Maryah Island',54.392,24.500],['biz','Downtown Abu Dhabi',54.36,24.49],
+ ['fz','JAFZA',55.100,25.010],['fz','DMCC, JLT',55.145,25.069],['fz','Dubai Internet City',55.158,25.095],['fz','Dubai Media City',55.150,25.092],['fz','Dubai Silicon Oasis',55.385,25.120],['fz','DAFZA',55.383,25.263],['fz','Dubai Healthcare City',55.322,25.231],['fz','Meydan Free Zone',55.297,25.157],['fz','Masdar City',54.616,24.427],['fz','twofour54, Yas Creative Hub',54.603,24.481],
+ ['mall','The Dubai Mall',55.279,25.198],['mall','Mall of the Emirates',55.200,25.118],['mall','Dubai Festival City Mall',55.352,25.222],['mall','Ibn Battuta Mall',55.118,25.045],['mall','City Centre Deira',55.331,25.252],['mall','Dubai Hills Mall',55.239,25.102],['mall','Yas Mall',54.608,24.488],['mall','The Galleria Al Maryah',54.389,24.502],['mall','Marina Mall Abu Dhabi',54.321,24.476],
+ ['hosp','Mediclinic City Hospital',55.323,25.229],['hosp','American Hospital Dubai',55.317,25.236],['hosp',"King's College Hospital",55.249,25.104],['hosp','Mediclinic Parkview',55.247,25.064],['hosp','Cleveland Clinic Abu Dhabi',54.395,24.504],['hosp','Sheikh Shakhbout Medical City',54.55,24.39],
+ ['edu','Dubai International Academic City',55.413,25.103],['edu','Dubai Knowledge Park',55.163,25.100],['edu','American University in Dubai',55.155,25.091],['edu','NYU Abu Dhabi',54.434,24.524],['edu','Sorbonne University Abu Dhabi',54.405,24.499],['edu','Khalifa University',54.395,24.447],
+ ['beach','JBR Beach and Dubai Marina',55.132,25.078],['beach','Kite Beach',55.199,25.159],['beach','La Mer',55.252,25.230],['beach','Al Mamzar Beach',55.346,25.303],['beach','Saadiyat Beach',54.433,24.546],['beach','Corniche Beach',54.335,24.475]
+];
+const poiMarks=POIS.map(([c,n,lo,la])=>{const el=document.createElement('div');el.className='poi';el.style.setProperty('--c',PC[c].c);el.innerHTML='<i><svg viewBox="0 0 24 24">'+PIC[c]+'</svg></i><span>'+esc(n)+'</span>';el.title=n+' · '+PC[c].n;el.onclick=e=>{e.stopPropagation();flyTo(lo,la,c==='air'||c==='port'?22:14,.9,.45)};const m=mark(el,lo,la,.6,'poi-'+c);return m});
+function kmTo(lo1,la1,lo2,la2){const a=P(lo1,la1),b=P(lo2,la2);return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function essentials(p){return PCAT.map(([c])=>{let best=null;POIS.forEach(q=>{if(q[0]!==c)return;const km=kmTo(p.lon,p.lat,q[2],q[3]);if(!best||km<best[1])best=[q[1],km]});return[c,best[0],best[1]]})}
+function driveMin(km){const r=km*1.3,c=Math.min(r,6);return Math.max(3,Math.round(c/40*60+Math.max(0,r-6)/100*60+2))}
+function essList(p){return '<ul class="near ess">'+essentials(p).map(([c,n,km])=>'<li><span><em class="ic" style="--c:'+PC[c].c+'"><svg viewBox="0 0 24 24">'+PIC[c]+'</svg></em><span><span class="nm">'+esc(n)+'<small>'+esc(PC[c].n)+'</small></span></span></span><b>~'+driveMin(km)+' min<small>'+km.toFixed(1)+' km</small></b></li>').join('')+'</ul><p class="note">Nearest of each kind. Distance is straight line; drive time is an estimate for off-peak traffic. Positions are approximate.</p>'}
+const LAY=[['proj','Projects','#f2f5f4'],['blue','Blue Line, 2029','#3aa8ff'],['gold','Gold Line, 2032','#e9b949'],['rail','Etihad Rail','#b88cff'],['hsr','High-speed rail, planned','#ff9ad5'],['loop','Dubai Loop','#5fe1e6'],['red','Existing metro','#8fa3a0'],['bld','Buildings','#ffcf8a'],['lbl','Area names','#97a9a6']];
+const on={};LAY.forEach(l=>on[l[0]]=true);PCAT.forEach(c=>on[c[0]]=!!c[3]);
+$('lays').innerHTML=LAY.map(([k,n,c])=>'<button class="tg" type="button" data-k="'+k+'" aria-pressed="true"><span class="sw" style="background:'+c+'"></span>'+n+'<span class="sl"></span></button>').join('');
+$('plays').innerHTML=PCAT.map(([k,n,c])=>'<button class="tg" type="button" data-k="'+k+'" aria-pressed="'+on[k]+'"><span class="sw" style="background:'+c+'"></span>'+n+'<span class="sl"></span></button>').join('');
+$('plays').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute('aria-pressed',on[k])});
+$('lays').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);applyLayers()});
+function applyLayers(){const v=(k,x)=>(lineObjs[k]||[]).forEach(o=>o.visible=x);v('blue',on.blue);v('blue2',on.blue);v('gold',on.gold);v('rail',on.rail);v('hsr',on.hsr);v('loop',on.loop);v('red',on.red);v('r2020',on.red);bMesh.visible=on.bld;beams.forEach(b=>{b.b.visible=b.g.visible=on.proj})}
+$('bLay').onclick=e=>{e.stopPropagation();$('pop').classList.toggle('show')};
+document.addEventListener('click',e=>{if(!e.target.closest('#pop,#bLay'))$('pop').classList.remove('show');if(!e.target.closest('.srch'))$('res').classList.remove('show')});
+
+/* ---------- camera ---------- */
+let anim=null,idle=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyTo(lo,la,dist,tilt=.9,az=.45,dur=1600){const[x,z]=P(lo,la);const tt=new THREE.Vector3(x,0,z);const tp=new THREE.Vector3(x+Math.sin(az)*Math.sin(tilt)*dist,Math.cos(tilt)*dist,z+Math.cos(az)*Math.sin(tilt)*dist);anim={t0:performance.now(),dur:reduce?1:dur,fp:cam.position.clone(),ft:ctl.target.clone(),tp,tt};ctl.autoRotate=false;idle=performance.now()}
+const mob=()=>innerWidth<700;
+const REG={dxb:[55.215,25.10,64,92],auh:[54.43,24.49,46,70],uae:[54.80,24.82,150,190]};let region='dxb';
+function setReg(r,noFly){region=r;document.querySelectorAll('#reg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));if(!noFly){const g=REG[r];flyTo(mob()&&r==='dxb'?55.25:g[0],g[1],mob()?g[3]:g[2],r==='uae'?.7:.86,.38,r==='uae'?2200:2600)}}
+$('reg').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;closeSheet(true);closeStory();setReg(b.dataset.r)};
+const flyHomeDxb=(d=1600)=>flyTo(mob()?55.25:55.215,25.10,mob()?92:64,.86,.38,d);
+const zoom=f=>{const d=cam.position.clone().sub(ctl.target).multiplyScalar(f);const L=d.length();if(L<ctl.minDistance||L>ctl.maxDistance)return;anim={t0:performance.now(),dur:reduce?1:450,fp:cam.position.clone(),ft:ctl.target.clone(),tp:ctl.target.clone().add(d),tt:ctl.target.clone()};idle=performance.now();ctl.autoRotate=false};
+$('bIn').onclick=()=>zoom(.65);$('bOut').onclick=()=>zoom(1.5);
+const flyHome=(d=1600)=>{const g=REG[region];flyTo(mob()&&region==='dxb'?55.25:g[0],g[1],mob()?g[3]:g[2],region==='uae'?.7:.86,.38,d)};
+$('bHome').onclick=()=>{closeSheet(true);closeStory();flyHome();hs('#')};
+['pointerdown','wheel','touchstart'].forEach(ev=>cv.addEventListener(ev,()=>{idle=performance.now();ctl.autoRotate=false;anim=null;$('hint').style.opacity=0},{passive:true}));
+
+/* ---------- bottom rail ---------- */
+let mode='p';
+$('cP').textContent=PROJECTS.length;$('cN').textContent=NEWS.length;
+function nearTxt(p){if(p.cardNear)return esc(p.cardNear);if(p.nearby)return esc(p.nearby[p.nearby.length-1][1].replace(/ by .*/,''))+' to '+esc(p.nearby[p.nearby.length-1][0].split(',')[0])+' by rail';const n=near(p)[0];return n[2].toFixed(1)+' km to '+esc(n[1])}
+function near(p){const out=[];['blue','gold','rail'].forEach(k=>{let best=null;LINES[k].st.forEach(([n,lo,la])=>{const a=P(lo,la),b=P(p.lon,p.lat);const km=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!best||km<best[2])best=[LINES[k].name,n,km]});out.push(best)});const a=P(55.161,24.896),b=P(p.lon,p.lat);out.push(['Al Maktoum International','Airport',Math.hypot(a[0]-b[0],a[1]-b[1])]);return out.sort((x,y)=>x[2]-y[2])}
+function renderRail(){const r=$('rail');
+ if(mode==='p')r.innerHTML=PROJECTS.map(p=>{return '<button type="button" class="card glass" data-id="'+p.id+'" id="c-'+p.id+'"><div class="art">'+art(p)+'<em>'+(p.featured?'★ Featured':esc(p.status))+(p.sample?' · Sample':'')+'</em></div><div class="bd"><h3>'+esc(p.name)+'</h3><div class="ar">'+esc(p.developer)+' · '+esc(p.area)+'</div><div class="mt"><span class="pr">'+fmt(p.priceFrom)+'</span><span class="ho">Handover '+esc(p.handover)+'</span></div><div class="ar" style="margin-top:3px">'+nearTxt(p)+'</div></div></button>'}).join('');
+ else r.innerHTML=NEWS.map((n,i)=>'<button type="button" class="ncard glass" data-n="'+n.id+'" id="c-'+n.id+'"><small>'+(n.ll?'#'+(i+1)+' · ':'')+esc(n.date)+'</small><h3>'+esc(n.title)+'</h3><span class="tag '+n.tag+'">'+(n.tag==='up'?'Price driver':'Market watch')+'</span></button>').join('');
+ r.scrollLeft=0}
+$('rail').addEventListener('click',e=>{const c=e.target.closest('[data-id],[data-n]');if(!c)return;c.dataset.id?openProject(c.dataset.id):openNews(c.dataset.n)});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function setMode(m){if(mode===m)return;mode=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));renderRail();if(m==='p')closeStory();else closeSheet(true)}
+const markCard=id=>{document.querySelectorAll('.card,.ncard').forEach(c=>c.classList.toggle('on',c.id==='c-'+id));const c=$('c-'+id);if(c)c.scrollIntoView({behavior:reduce?'auto':'smooth',inline:'center',block:'nearest'})};
+
+/* ---------- news story ---------- */
+let curNews=null;
+function openNews(id){const n=NEWS.find(x=>x.id===id);if(!n)return;if(mode!=='n')setMode('n');if(n.ll)setReg(n.region||'dxb',true);curNews=id;closeSheet(true);
+ NEWS.forEach(x=>x.el&&x.el.classList.toggle('on',x.id===id));markCard(id);showZones(n);
+ const s=$('story');s.innerHTML='<button class="x" type="button" aria-label="Close" id="sx">×</button><small class="note">'+esc(n.date)+'</small><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p><p><b style="color:var(--ink)">What it means for buyers: </b>'+esc(n.impact)+'</p><p class="note">Source: '+n.src.map(x=>'<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>').join(' · ')+'</p>';s.classList.add('show');s.scrollTop=0;$('sx').onclick=()=>{closeStory();flyHome()};
+ if(n.zones.length){let cx=0,cy=0;n.zones.forEach(z=>{cx+=z[0];cy+=z[1]});cx/=n.zones.length;cy/=n.zones.length;let span=0;n.zones.forEach(z=>{const a=P(z[0],z[1]),b=P(cx,cy);span=Math.max(span,Math.hypot(a[0]-b[0],a[1]-b[1])+z[2])});flyTo(cx-(mob()?0:.03),cy-(mob()?.02:0),Math.max(16,span*2.8)*(mob()?1.4:1),.88,.3)}else flyHome();
+ hs('#n-'+id)}
+function closeStory(){$('story').classList.remove('show');showZones(null);curNews=null;NEWS.forEach(x=>x.el&&x.el.classList.remove('on'));document.querySelectorAll('.ncard').forEach(c=>c.classList.remove('on'))}
+
+/* ---------- project sheet ---------- */
+const sheet=$('sheet');let cur=null,tab='ov';
+function floorSvg(type){const n=/studio/i.test(type)?0:(parseInt(type)||1);const W=170,H=110;let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Illustrative '+esc(type)+' layout"><rect x="2" y="2" width="'+(W-4)+'" height="'+(H-4)+'" rx="3" fill="rgba(255,255,255,.03)" stroke="#cfdad8" stroke-width="2"/>';
+ const k=Math.min(n,4),bw=k?(W-4)/Math.max(k,2):0;for(let i=0;i<k;i++)s+='<rect x="'+(2+i*bw)+'" y="2" width="'+bw+'" height="56" fill="rgba(233,185,73,.1)" stroke="#cfdad8"/><text x="'+(8+i*bw)+'" y="18" fill="#97a9a6" font-size="9">Bed '+(i+1)+'</text>';
+ return s+'<text x="10" y="'+(n?86:44)+'" fill="#97a9a6" font-size="9">Living and kitchen</text><rect x="'+(W-46)+'" y="'+(H-40)+'" width="44" height="38" fill="none" stroke="#cfdad8"/><text x="'+(W-40)+'" y="'+(H-18)+'" fill="#97a9a6" font-size="9">Bath</text><line x1="40" y1="'+(H-2)+'" x2="'+(W-60)+'" y2="'+(H-2)+'" stroke="#3aa8ff" stroke-width="4"/></svg>'}
+function pane(p){
+ if(tab==='ov')return (p.gallery?'<div class="gal">'+p.gallery.map((g,i)=>'<button type="button" data-g="'+i+'"><img src="'+esc(g[0])+'" alt="'+esc(g[1])+'" loading="lazy"><span>'+esc(g[1])+'</span></button>').join('')+'</div>':'')+'<h3>Highlights</h3><ul class="b">'+p.highlights.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h3>Good to know</h3><ul class="b">'+p.toKnow.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h3>Payment plan</h3>'+(p.paymentPlan?'<div class="plan"><div style="flex:'+p.paymentPlan[0]+';background:#e9b949">'+p.paymentPlan[0]+'%</div><div style="flex:'+p.paymentPlan[1]+';background:#dfe7e5">'+p.paymentPlan[1]+'% during build</div><div style="flex:'+p.paymentPlan[2]+';background:#5fd3a0">'+p.paymentPlan[2]+'%</div></div><p class="note" style="margin-top:6px">On booking, during construction, on handover.</p>':'<p class="note">Ask us for the current payment plan.</p>')+'<p class="note" style="margin-top:14px">Source: <a href="'+esc(p.link[1])+'" target="_blank" rel="noopener">'+esc(p.link[0])+'</a>. Prices change often.</p>';
+ if(tab==='lay')return '<h3>Unit types and prices</h3><table><tr><th>Type</th><th>Size</th><th class="n">Price</th></tr>'+p.units.map(u=>'<tr><td>'+esc(u[0])+'</td><td>'+esc(u[1])+'</td><td class="n">'+esc(u[2])+'</td></tr>').join('')+'</table><h3>Layouts</h3><div class="lay" tabindex="0" aria-label="Layouts">'+p.units.map((u,i)=>'<figure'+(u[3]?' class="big"':'')+'>'+(u[3]?'<img src="'+esc(u[3])+'" alt="'+esc(u[0])+' floor plan" data-pl="'+i+'" loading="lazy">':floorSvg(u[0]))+'<figcaption>'+esc(u[0])+'<span>'+esc(u[1])+' · '+esc(u[2])+'</span></figcaption></figure>').join('')+'</div><p class="note">'+(p.units.some(u=>u[3])?'Developer floor plans, indicative and subject to change. Tap to enlarge.':'Sketches for illustration. Developer floor plans are sent on request.')+'</p>';
+ if(tab==='loc')return '<h3>The community</h3><p>'+esc(p.community)+'</p><h3>Getting around</h3>'+(p.nearby?'<ul class="near">'+p.nearby.map(r=>'<li><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></li>').join('')+'</ul><p class="note">Travel times from the developer brochure.</p>':'<table><tr><th>Nearest</th><th>Stop</th><th class="n">Distance</th></tr>'+near(p).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="n">'+r[2].toFixed(1)+' km</td></tr>').join('')+'</table><p class="note">Straight-line distance.</p>')+'<h3>Nearest essentials</h3>'+essList(p);
+ if(tab==='cmp'){const mx=Math.max(...PROJECTS.map(q=>q.priceFrom));const ps=PROJECTS.filter(psf);const mp=Math.max(...ps.map(psf));
+  return '<h3>Starting price</h3>'+PROJECTS.slice().sort((a,b)=>a.priceFrom-b.priceFrom).map(q=>'<div class="bar'+(q.id===p.id?' me':'')+'"><span>'+esc(q.name)+'</span><div class="t"><i style="width:'+(q.priceFrom/mx*100).toFixed(1)+'%"></i></div><span class="v">'+fmt(q.priceFrom)+'</span></div>').join('')+'<h3>Estimated AED per sq ft</h3>'+(ps.length?ps.sort((a,b)=>psf(a)-psf(b)).map(q=>'<div class="bar'+(q.id===p.id?' me':'')+'"><span>'+esc(q.name)+'</span><div class="t"><i style="width:'+(psf(q)/mp*100).toFixed(1)+'%"></i></div><span class="v">'+psf(q).toLocaleString()+'</span></div>').join(''):'<p class="note">No sizes yet.</p>')}
+ if(tab==='enq')return '<h3>Get the brochure, floor plans and availability</h3><form class="lead" id="lead" novalidate><div class="r2"><input name="nm" placeholder="Full name" autocomplete="name" aria-label="Full name"><input name="ph" type="tel" placeholder="Phone or WhatsApp" autocomplete="tel" aria-label="Phone or WhatsApp"></div><input name="em" type="email" placeholder="Email (optional)" autocomplete="email" aria-label="Email"><div class="r2"><select name="bd" aria-label="Budget"><option>Under AED 1M</option><option selected>AED 1M to 2M</option><option>AED 2M to 5M</option><option>Above AED 5M</option></select><select name="pu" aria-label="Purpose"><option>To invest</option><option>To live in</option></select></div><label class="note" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="ok" style="width:18px;height:18px;margin-top:2px;flex:none"> I agree to be contacted by Rayna Properties about this project.</label><button class="cta" type="submit">Send me the details</button><p class="note" id="lmsg" role="status"></p></form>';
+ return ''}
+const TABS=[['ov','Overview'],['lay','Layouts'],['loc','Location'],['cmp','Compare'],['enq','Enquire']];
+function renderSheet(){const p=PROJECTS.find(x=>x.id===cur);if(!p)return;
+ sheet.innerHTML='<div class="hero'+(p.img?' ph':'')+'"><div class="bgart">'+art(p)+'</div><button class="x" type="button" id="shx" aria-label="Close">×</button><div class="chips">'+(p.featured?'<span class="chp g">★ Featured</span>':'')+'<span class="chp">'+esc(p.status)+'</span>'+(p.sample?'<span class="chp">Sample</span>':'')+'</div><h2>'+esc(p.name)+'</h2><div class="sub">'+esc(p.developer)+' · '+esc(p.area)+'</div>'+(REPORTS[p.id]?'<button class="cta" type="button" id="oRep" style="margin-top:12px;width:100%;flex:none">Open the full investor report</button>':'')+'<div class="kp"><div><b>'+fmt(p.priceFrom)+'</b><span>starting price</span></div><div><b>'+(psf(p)?'~'+psf(p).toLocaleString():'–')+'</b><span>AED per sq ft, est.</span></div><div><b>'+esc(p.handover)+'</b><span>handover</span></div></div></div>'+
+ '<div class="tabs" role="tablist">'+TABS.map(([k,n])=>'<button type="button" role="tab" data-t="'+k+'" aria-selected="'+(tab===k)+'">'+n+'</button>').join('')+'</div><div class="pane" id="pane">'+pane(p)+'</div>'+
+ '<div class="foot"><button class="cta" type="button" id="enqB">'+(tab==='enq'?'Back to overview':'Enquire about this project')+'</button><button class="ghost" type="button" id="shr">Share</button></div>';
+ $('shx').onclick=()=>closeSheet();
+ if($('oRep'))$('oRep').onclick=()=>openReport(p.id);
+ sheet.querySelector('.pane').onclick=e=>{const g=e.target.closest('[data-g]'),pl=e.target.closest('[data-pl]');if(g)openLb(p.gallery,+g.dataset.g);else if(pl)openLb(p.units.filter(u=>u[3]).map(u=>[u[3],u[0]+' · '+u[1]]),p.units.filter(u=>u[3]).findIndex(u=>u===p.units[+pl.dataset.pl]))};
+ sheet.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;renderSheet()}};
+ $('enqB').onclick=()=>{tab=tab==='enq'?'ov':'enq';renderSheet()};
+ $('shr').onclick=async()=>{const u=location.href.split('#')[0]+'#p-'+p.id;try{await navigator.clipboard.writeText(u);toast('Link copied')}catch(e){toast(u)}};
+ const f=$('lead');if(f)f.addEventListener('submit',e=>{e.preventDefault();if(!f.nm.value.trim()||!f.ph.value.trim()||!f.ok.checked){$('lmsg').textContent='Please add your name and phone, and tick the box.';return}
+  f.outerHTML='<div class="ok"><b>Thank you, '+esc(f.nm.value.trim().split(' ')[0])+'.</b> We\'ll be in touch about '+esc(p.name)+'.<p class="note" style="margin:6px 0 0">Preview: this form is not connected yet, so nothing was sent.</p></div>'})}
+let lbL=[],lbI=0;function showLb(){$('lbi').src=lbL[lbI][0];$('lbi').alt=lbL[lbI][1];$('lbc').textContent=lbL[lbI][1]+'  ·  '+(lbI+1)+' of '+lbL.length}
+function openLb(list,i){lbL=list;lbI=Math.max(0,i);showLb();$('lb').classList.add('show');$('lbx').focus()}
+$('lbx').onclick=()=>$('lb').classList.remove('show');$('lbp').onclick=()=>{lbI=(lbI+lbL.length-1)%lbL.length;showLb()};$('lbn').onclick=()=>{lbI=(lbI+1)%lbL.length;showLb()};
+$('lb').onclick=e=>{if(e.target.id==='lb')$('lb').classList.remove('show')};
+addEventListener('keydown',e=>{if(!$('lb').classList.contains('show'))return;if(e.key==='ArrowRight')$('lbn').click();if(e.key==='ArrowLeft')$('lbp').click();if(e.key==='Escape'){e.stopImmediatePropagation();$('lb').classList.remove('show')}},true);
+function openProject(id){const p=PROJECTS.find(x=>x.id===id);if(!p)return;if(mode!=='p')setMode('p');closeStory();if(cur!==id)tab='ov';cur=id;
+ PROJECTS.forEach(x=>x.el.classList.toggle('on',x.id===id));beams.forEach(b=>b.ring.material.opacity=b.p.id===id?.9:0);markCard(id);
+ flyTo(p.lon+(mob()?0:.045),p.lat-(mob()?.045:0),mob()?26:19,.95,.5,1900);
+ renderSheet();sheet.classList.add('open');hs('#p-'+id);setReg(p.region||'dxb',true)}
+function closeSheet(keep){const was=cur;sheet.classList.remove('open');beams.forEach(b=>b.ring.material.opacity=0);PROJECTS.forEach(x=>x.el.classList.remove('on'));document.querySelectorAll('.card').forEach(c=>c.classList.remove('on'));cur=null;if(was&&!keep){flyHome();hs('#')}}
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(cur)closeSheet();else if(curNews){closeStory();flyHome()}}});
+
+/* ---------- search ---------- */
+const IDX=[{t:'Abu Dhabi',s:'Region',go:()=>{closeSheet(true);closeStory();setReg('auh')}},{t:'Dubai',s:'Region',go:()=>{closeSheet(true);closeStory();setReg('dxb')}},...PROJECTS.map(p=>({t:p.name,s:p.area,go:()=>openProject(p.id)})),...AREAS.map(a=>({t:a[0],s:'Area',go:()=>{closeSheet(true);closeStory();flyTo(a[1],a[2],16,.9,.45)}})),...POIS.map(q=>({t:q[1],s:PC[q[0]].n.replace(/ and marinas$/,'').replace(/es$/,'e').replace(/s$/,''),go:()=>{closeSheet(true);closeStory();on[q[0]]=true;const b=document.querySelector('#plays [data-k="'+q[0]+'"]');if(b)b.setAttribute('aria-pressed','true');flyTo(q[2],q[3],q[0]==='air'||q[0]==='port'?22:14,.9,.45)}})),...['blue','gold','rail','hsr'].flatMap(k=>LINES[k].st.map(s=>({t:s[0],s:LINES[k].name+' station',go:()=>{closeSheet(true);closeStory();flyTo(s[1],s[2],12,.9,.45)}})))];
+const q=$('q'),res=$('res');let hits=[];
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();hits=v?IDX.filter(x=>(x.t+' '+x.s).toLowerCase().includes(v)).slice(0,7):[];res.innerHTML=hits.length?hits.map((h,i)=>'<button type="button" role="option" data-i="'+i+'">'+esc(h.t)+'<span>'+esc(h.s)+'</span></button>').join(''):(v?'<p class="note" style="padding:8px 12px;margin:0">No matches. Try JVC or Creek Harbour.</p>':'');res.classList.toggle('show',!!v)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&hits[0]){hits[0].go();res.classList.remove('show');q.blur()}});
+res.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){hits[+b.dataset.i].go();res.classList.remove('show');q.value=''}});
+
+/* ---------- table + sources ---------- */
+$('ctab').innerHTML='<thead><tr><th>Project</th><th>Area</th><th class="n">From</th><th class="n">AED/sq ft</th><th>Plan</th><th>Handover</th><th>Connection</th><th></th></tr></thead><tbody>'+PROJECTS.map(p=>{return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.area)+'</td><td class="n">'+fmt(p.priceFrom)+'</td><td class="n">'+(psf(p)?psf(p).toLocaleString():'–')+'</td><td>'+(p.paymentPlan?p.paymentPlan.join('/'):'–')+'</td><td>'+esc(p.handover)+'</td><td>'+nearTxt(p)+'</td><td><button class="ghost" type="button" data-open="'+p.id+'" style="min-height:40px">View</button></td></tr>'}).join('')+'</tbody>';
+$('ctab').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){stage.scrollIntoView({behavior:'smooth'});openProject(b.dataset.open)}});
+const all=new Map();NEWS.forEach(n=>n.src.forEach(s=>all.set(s[1],s[0]+': '+n.title)));PROJECTS.forEach(p=>all.set(p.link[1],p.link[0]+': '+p.name));
+$('srcs').innerHTML=[...all].map(([u,t])=>'<li><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a></li>').join('');
+
+/* ---------- loop ---------- */
+const v3=new THREE.Vector3();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(R){R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false)}cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(document.body.classList.contains('repon'))return;
+ if(anim){const t=Math.min(1,(now-anim.t0)/anim.dur),k=ease(t);cam.position.lerpVectors(anim.fp,anim.tp,k);ctl.target.lerpVectors(anim.ft,anim.tt,k);if(t>=1){anim=null;idle=now}}
+ if(!reduce&&!anim&&!cur&&!curNews&&now-idle>9000)ctl.autoRotate=true;
+ ctl.update();
+ if(!reduce){trains.forEach(tr=>{tr.t=(tr.t+tr.sp*dt*60)%1;const p=tr.curve.getPointAt(tr.t);tr.s.position.set(p.x,p.y+.05,p.z)});
+  beams.forEach((b,i)=>{const s=1+.12*Math.sin(now/500+i);b.g.scale.set(2.2*s,2.2*s,1);if(b.ring.material.opacity){const r=1+.25*((now/900)%1);b.ring.scale.set(r,r,r)}})}
+ if(R)R.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight,d=cam.position.distanceTo(ctl.target);
+ labelsEl.classList.toggle('far',d>32);for(const m of marks){let s=true;const k=m.kind;if(k==='proj')s=on.proj;else if(k==='news')s=mode==='n';else if(k[0]==='s'&&k[1]==='-')s=on[k.slice(2)]&&d<40;else if(k==='area')s=on.lbl&&d<75;else if(k[0]==='p'&&k[3]==='-'){const c=k.slice(4);s=on[c]&&d<PC[c].d}
+  if(s){v3.copy(m.v).project(cam);if(v3.z>1||Math.abs(v3.x)>1.05||Math.abs(v3.y)>1.05)s=false}
+  if(!s){if(m.vis!==false){m.el.style.display='none';m.vis=false}continue}
+  if(m.vis!==true){m.el.style.display='';m.vis=true}
+  m.el.style.transform='translate('+((v3.x+1)/2*w).toFixed(1)+'px,'+((1-v3.y)/2*h).toFixed(1)+'px) translate(-50%,-50%)'}}
+renderRail();applyLayers();
+if(R){const[x,z]=P(55.215,25.10);cam.position.set(x-30,120,z+60);ctl.target.set(x,0,z);requestAnimationFrame(frame);
+ const r0=location.hash.slice(1);setTimeout(()=>{if(r0.startsWith('p-'))openProject(r0.slice(2));else if(r0.startsWith('n-'))openNews(r0.slice(2));else flyHome(reduce?1:3200)},0);
+ setTimeout(()=>{$('hint').textContent='Drag to explore · tap a light to fly in';setTimeout(()=>$('hint').style.opacity=0,3800)},300)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('p-')&&h.slice(2)!==cur)openProject(h.slice(2));else if(h.startsWith('n-')&&h.slice(2)!==curNews)openNews(h.slice(2))});
+/* ===================== INVESTOR REPORTS ===================== */
+const REPORTS={
+ equinox:{
+  tagline:'The UAE\'s first Equinox-branded residences, inside Abu Dhabi\'s newest financial district.',
+  film:[['img/equinox/entrance.jpg','Arrival at Equinox Residences'],['img/equinox/skyterrace.jpg','Sky terrace pool'],['img/equinox/living.jpg','Aurora living room'],['img/equinox/district.jpg','AlMarkaz ADGM and the L\'IMAD Towers'],['img/equinox/bedroom.jpg','Master bedroom'],['img/equinox/amenities.jpg','Resident podium']],
+  schedule:[[5,'On booking'],[5,'Jun 2027'],[5,'Dec 2027'],[5,'Jun 2028'],[10,'Dec 2028'],[5,'Jun 2029'],[5,'Dec 2029'],[60,'Sep 2030 · handover']],
+  yearsToHandover:3.75,
+  marketRentPsf:2707*0.0594, rentNote:'Al Maryah Island average asking price (AED 2,707 per sq ft) × average gross yield (5.94%), Bayut H1 2026.',
+  units:[
+   {k:'meridian',name:'Meridian',type:'1 bedroom',sqm:89,sqft:958,price:3100000,plan:'img/equinox/plan-meridian.jpg',levels:'Levels 2 to 15 and 17 to 26',views:'Green spine, city or waterfront',
+    dims:[['Living and dining','3.5 × 6.1 m'],['Kitchen','3.8 × 3.3 m'],['Master bedroom','3.5 × 4.2 m'],['Walk-in closet','1.5 × 2.5 m'],['Master bathroom','2.2 × 2.5 m'],['Powder room','2.0 × 2.0 m'],['Balcony','1.8 × 7.0 m']],
+    suits:'The entry ticket and the easiest to rent: a single professional working at ADGM or the L\'IMAD Towers next door.'},
+   {k:'solstice',name:'Solstice',type:'2 bedroom + maid',sqm:148,sqft:1593,price:4900000,plan:'img/equinox/plan-solstice.jpg',levels:'Levels 2 to 15 and 17 to 27',views:'Green spine, city or waterfront',
+    dims:[['Living room','5.0 × 4.6 m'],['Kitchen and dining','5.0 × 5.3 m'],['Master bedroom','3.9 × 3.9 m'],['Bedroom 2','3.9 × 3.9 m'],['Walk-in closet','2.7 × 2.0 m'],['Maid\'s room','2.2 × 2.3 m'],['Balcony','1.8 × 9.5 m']],
+    suits:'The lowest price per sq ft in the building, with two equal bedrooms and a maid\'s room: a family home or a senior-executive rental.'},
+   {k:'aurora',name:'Aurora',type:'2 bedroom + maid',sqm:175,sqft:1884,price:6100000,plan:'img/equinox/plan-aurora.jpg',levels:'Upper typical levels',views:'Corner, wider aspect',
+    dims:[['Living and dining','8.3 × 7.1 m'],['Kitchen','3.9 × 2.7 m'],['Master bedroom','4.3 × 3.9 m'],['Bedroom 2','4.3 × 3.1 m'],['Walk-in closet','2.5 × 1.8 m'],['Maid\'s room','3.0 × 2.2 m']],
+    suits:'An 8.3 m entertaining room is rare in branded apartments. For buyers who will live in it, or want the most distinctive resale.'}],
+  thesis:[
+   ['~AED 3,240','per sq ft entry','About 17% below the Saadiyat Island average and about 14% below the average Dubai branded residence, for a global wellness brand in a new CBD.'],
+   ['40%','paid before keys','5% to book, then 35% in six instalments to Dec 2029. The remaining 60% is due at handover in Sep 2030, when a mortgage can cover it.'],
+   ['30 min','to DIFC by rail','AlMarkaz gets its own station on the planned high-speed rail to Dubai. The Galleria is 3 minutes away and the Louvre 5.']],
+  bench:[['Al Reem Island',1690,'avg asking, H1 2026'],['Yas Island',2393,'avg asking, H1 2026'],['Al Maryah Island',2707,'avg asking, H1 2026'],['Equinox · Solstice',3076,'launch price',1],['Equinox · Meridian',3236,'launch price',1],['Dubai branded avg',3779,'H1 2025'],['Saadiyat Island',3893,'avg asking, H1 2026']],
+  market:[['+24%','Abu Dhabi apartment prices, year on year (Q3 2026, ValuStrat)'],['+22%','Al Reem Island apartment prices, year on year'],['+32%','Abu Dhabi residential transaction value, Q3 (Savills)'],['+1.5%','apartment rents, year on year. A rent freeze has applied since June.']],
+  timeline:[['11 Dec 2026','Guggenheim Abu Dhabi opens on Saadiyat, minutes away.'],['7 Dec 2026','AlMarkaz ADGM masterplan unveiled: 14,000+ homes, 2,000+ headquarters, 7 hotels.'],['2026','Etihad Rail passenger trains link Abu Dhabi, Dubai and Fujairah.'],['Sep 2030','Equinox Residences handover.'],['2030 to 2033','Disneyland Abu Dhabi on Yas Island, based on Disney\'s stated design and build times.'],['Planned','High-speed rail: AlMarkaz to DIFC in about 30 minutes.']],
+  developer:[['AED 65.4bn','revenue backlog, H1 2026'],['AED 26bn','property sales in H1 2026'],['AED 13bn','Hudayriyat Golf Estates sales within days of launch'],['Sold out','Tara Park on Reem Island, across two phases']],
+  risks:['AlMarkaz was unveiled this week. Most of the district, including the rail station, is still to be built, and timelines can move.','60% is due at handover, so buyers need cash or mortgage approval in 2030.','Branded buildings carry higher service charges. Modon has not published them yet.','Abu Dhabi rents are frozen for now, which caps short-term rental growth.','Abu Dhabi has 26 new branded projects in the pipeline, so competition for premium tenants will grow.','Area prices here are portal asking prices, not transaction prices.'],
+  faq:[['Does it qualify for the UAE Golden Visa?','Every unit is above the AED 2M property threshold. For off-plan homes, Modon\'s own guide asks for a developer letter confirming AED 2M has been paid. On the standard plan, Meridian and Solstice reach that at handover, and Aurora in June 2029. Confirm current rules before applying.'],['What fees do I pay on top?','Abu Dhabi charges a 2% registration fee on property sales, including off-plan, usually split between buyer and seller, plus AED 1,000 for the title deed. A mortgage adds small municipal and bank fees.'],['What are the service charges?','Not published yet. Branded residences usually cost more to run than standard towers because of the services. We will add the figure as soon as Modon releases it.'],['Can I get a mortgage for the 60% at handover?','Yes, UAE banks finance completed homes, subject to your income and their valuation. We can introduce mortgage advisers before handover.'],['Who is Modon?','A listed Abu Dhabi master developer behind Hudayriyat Island and Tara Park on Reem Island. It reported AED 2.2bn net profit in H1 2026.'],['What is Equinox?','A high-performance fitness and lifestyle brand founded in New York, with clubs, hotels and residences. Residents here connect directly to the Equinox Hotel Abu Dhabi and its flagship club.']],
+  sources:[['Modon brochure, factsheet and payment plan (Dec 2026)',''],['Bayut Abu Dhabi Sales Market Report H1 2026','https://www.bayut.com/mybayut/abu-dhabi-sales-market-report-h1-2026/'],['The National: Abu Dhabi apartment prices rise 24% (ValuStrat, Savills)','https://www.thenationalnews.com/business/property/2026/10/29/abu-dhabi-apartment-prices-rise-24-per-cent-in-third-quarter/'],['Khaleej Times: branded residences cost 40% more (Morgan\'s International Realty)','https://www.khaleejtimes.com/business/property/dubai-branded-residences-cost-more'],['Khaleej Times: Abu Dhabi sixth globally for branded residences','https://www.khaleejtimes.com/business/abu-dhabi-ranks-sixth-globally-for-branded-residences-as-26-new-projects-enter-pipeline'],['The National: AlMarkaz ADGM masterplan','https://thenationalnews.com/news/uae/2026/12/07/sheikh-khaled-reviews-masterplan-for-new-abu-dhabi-business-district'],['Gulf News: Modon H1 2026 results','https://gulfnews.com/business/property/modon-h1-net-profit-reaches-dh22-billion-after-property-sales-hit-dh26-billion-1.500625097'],['Modon: Golden Visa guide','https://www.modon.com/real-estate/blog/how-to-get-the-uae-golden-visa-by-property-investment'],['Bloom Holding: Abu Dhabi property fees 2026','https://bloomholding.com/articles/abu-dhabi-property-fees-2026'],['The National: Disneyland Abu Dhabi','https://www.thenationalnews.com/lifestyle/things-to-do/2026/01/26/disneyland-abu-dhabi-need-to-know-location-opening-date-yas-island'],['Khaleej Times: Guggenheim Abu Dhabi opening','https://www.khaleejtimes.com/uae/guggenheim-abu-dhabi-opening-date-december-11-2026-saadiyat-cultural-district']]
+ }
+ ,grounds:{
+  tagline:'Dubai\'s first vitality community: townhouses and villas from AED 2.65M, beside Silicon Oasis and a planned Blue Line station.',
+  planLabel:'60/40',
+  film:[['img/grounds/aerial-night.jpg','The Grounds and its clubhouses at night'],['img/grounds/skyline.jpg','Downtown Dubai on the horizon'],['img/grounds/life-club.jpg','The Life Club'],['img/grounds/townhouse.jpg','Townhouses, Dynamic facade'],['img/grounds/trails.jpg','29 km of trails'],['img/grounds/living.jpg','Living room, light palette']],
+  plans:[
+   {name:'60/40',sub:'Standard · 5% to book',disc:0,schedule:[[5,'On booking'],[10,'20 Jun 2027'],[15,'20 Dec 2027'],[5,'20 Jun 2028'],[5,'20 Dec 2028'],[5,'20 Jun 2029'],[10,'20 Dec 2029'],[5,'20 Jun 2030'],[40,'Q1 2031 · handover']]},
+   {name:'80/20',sub:'2% rebate · 10% to book',disc:.02,schedule:[[10,'On booking'],[10,'20 Jun 2027'],[15,'20 Dec 2027'],[10,'20 Jun 2028'],[10,'20 Dec 2028'],[10,'20 Jun 2029'],[5,'20 Dec 2029'],[10,'20 Jun 2030'],[20,'Q1 2031 · handover']]},
+   {name:'100%',sub:'4% discount · pay in full',disc:.04,schedule:[[100,'On booking'],[0,'Q1 2031 · handover']]}],
+  yearsToHandover:4.2,fee:.04,
+  marketRentPsf:79,
+  premLabel:'Your rent compared with the area average',premMin:-20,premMax:30,premDefault:0,
+  calcNote:'Rent starts from AED 79 per sq ft a year: the average of six affordable and mid-tier villa communities (asking price × gross yield, Bayut Q3 2026). Returns include the 4% Dubai Land Department fee and ignore service charges, which are not yet published. Growth is applied to the list price; discounts are what you save.',
+  layTitle:'Five home types, from townhouse to standalone villa',
+  units:[
+   {k:'th3',name:'3 bed townhouse',type:'634 homes',sqm:197,sqft:2121,price:2650000,plan:'img/grounds/plan-th3.jpg',views:'634 in Phase 1',levels:'59% of the release',
+    facts:[['Built-up area','2,121 sq ft (197 sq m)'],['Average plot','1,615 sq ft (150 sq m)'],['AED per sq ft of plot','1,641'],['Also on the plan','Maid\'s room, laundry, powder room, 2 covered parking, garden'],['Biggest rooms','Living 3.5 × 5.3 m, bedrooms 3.5 × 3.6 m'],['Facades','Dynamic, Interlock, Longitudinal, Bold']],
+    suits:'The entry ticket and most of Phase 1. The lowest price per sq ft of any home type here, and the easiest size to rent to a young family.'},
+   {k:'th4',name:'4 bed townhouse',type:'312 homes',sqm:245,sqft:2642,price:3400000,plan:'img/grounds/plan-th4.jpg',views:'312 in Phase 1',levels:'29% of the release',
+    facts:[['Built-up area','2,642 sq ft (245 sq m)'],['Average plot','2,368 sq ft (220 sq m)'],['AED per sq ft of plot','1,436'],['Compared with the 3 bed','+AED 750K, +521 sq ft, +47% plot'],['Facades','Dynamic, Interlock, Longitudinal, Bold']],
+    suits:'A fourth bedroom and nearly half as much plot again for about AED 750K more.'},
+   {k:'twin',name:'4 bed twin villa',type:'96 homes',sqm:300,sqft:3232,price:4500000,plan:'img/grounds/plan-twin4.jpg',views:'96 in Phase 1',levels:'9% of the release',
+    facts:[['Built-up area','3,232 sq ft (300 sq m)'],['Average plot','2,971 sq ft (276 sq m)'],['AED per sq ft of plot','1,515'],['Shared walls','One'],['Facades','Dynamic, Interlock, Longitudinal, Bold']],
+    suits:'Villa-sized space with only one shared wall, for less than most standalone villas.'},
+   {k:'v3',name:'3 bed villa',type:'18 homes',sqm:282,sqft:3039,price:4200000,priceWord:'average price',plan:'img/grounds/plan-v3.jpg',views:'18 in Phase 1',levels:'Under 2% of the release',
+    facts:[['Built-up area','3,039 sq ft (282 sq m)'],['Average plot','3,466 sq ft (322 sq m)'],['AED per sq ft of plot','1,212 (on average price)'],['Styles','Elemental or Contemporary']],
+    suits:'A standalone home with the largest plot per bedroom in Phase 1. Only 18 released.'},
+   {k:'v4',name:'4 bed villa',type:'21 homes',sqm:330,sqft:3553,price:5000000,priceWord:'average price',plan:'img/grounds/plan-v4.jpg',views:'21 in Phase 1',levels:'Under 2% of the release',
+    facts:[['Built-up area','3,553 sq ft (330 sq m)'],['Average plot','3,961 sq ft (368 sq m)'],['AED per sq ft of plot','1,262 (on average price)'],['Styles','Elemental or Contemporary']],
+    suits:'The largest home in Phase 1. Only 21 released.'}],
+  planNote:'Indicative plans from Aldar\'s brochure, subject to change. Villa prices are averages; townhouse and twin villa prices are starting prices.',
+  thesis:[
+   ['AED 1,249','per sq ft to start','The lowest starting price per sq ft of built-up area among five current townhouse launches, and below the Dubai villa and townhouse average of AED 1,523 (Savills, Q3 2026).'],
+   ['5%','to secure a home','Then 55% over eight instalments to Jun 2030 and 40% at handover in Q1 2031, when a mortgage can cover it. Paying 80/20 earns a 2% rebate; paying in full, 4% off.'],
+   ['6,500','companies planned next door','The AED 12.8bn Dubai Silicon Oasis expansion, 5 minutes away, is planned for 6,500 companies and 70,000+ jobs over ten years. A Blue Line station is planned at the community\'s edge.']],
+  benchNote:'AED per sq ft of built-up area. Launches use starting prices (Rayna comparison, Dec 2026). The Dubai average is Savills Q3 2026; Arabian Ranches 3 is the Bayut average asking price, Q3 2026.',
+  bench:[['Grounds · 3 bed TH',1249,'launch',1],['Grounds · 4 bed TH',1287,'launch',1],['Grounds · twin villa',1392,'launch',1],['Tilal Binghatti · 4 bed',1437,'launch'],['Dubai villa and TH average',1523,'Savills Q3 2026'],['Alva The Valley · 3 bed',1571,'launch'],['Sobha Sanctuary · 4 bed',1627,'launch'],['Greenz by Danube · 3 bed',1663,'launch'],['Arabian Ranches 3',1782,'asking, Q3 2026']],
+  marketTitle:'Dubai right now',
+  market:[['AED 1,523','average Dubai villa and townhouse price per sq ft, Q3 2026 (Savills)'],['−38%','Dubai home sales year on year in Q3 2026: buyers are more selective (Savills)'],['~5,000','new units launched in Q3, down from ~36,400 in Q2 (Savills)'],['4.4–6.3%','gross yields in affordable and mid-tier villa communities (Bayut, Q3 2026)']],
+  marketNote:'A calmer market rewards launches priced below their neighbours, and punishes ones that are not.',
+  compare:{title:'Against other townhouse launches',note:'Starting prices in AED, with price per sq ft of built-up area in brackets. Plan is % during construction / % on handover. Source: Rayna Properties comparison, Dec 2026.',
+   head:['Project','Developer','To Downtown','Handover','Plan','3 bed TH','4 bed TH','Semi-detached'],
+   rows:[['The Grounds','Aldar','17 min','Q1 2031','60/40','2.65M (1,249)','3.40M (1,287)','4.50M (1,392)'],['Tilal Binghatti','Binghatti','18 min','Q4 2029','50/50','–','4.00M (1,437)','6.90M (1,879)'],['Greenz by Danube','Danube','18 min','Q4 2029','40/60','3.99M (1,663)','4.80M (1,745)','5.90M (1,611)'],['Alva The Valley','Emaar','22 min','Q4 2030','80/20','4.38M (1,571)','5.09M (1,652)','–'],['Sobha Sanctuary','Sobha','30 min','Q4 2029','40/60','–','4.00M (1,627)','7.20M (1,753)']]},
+  expLead:'Phase 1 opens with the Life Club, a cluster clubhouse, a retail centre, a mosque and parks with play areas. Across the community: 680,000+ sq m of parks, 18 km of running and walking trails, an 11 km cycling network, 2 signature and 7 standard clubhouses, padel, basketball, volleyball, climbing, skate and pump tracks, an outdoor cinema and a Moon Garden. Vital House, the performance clubhouse, follows in later phases. Every home has private outdoor space, white goods and a choice of light or dark interiors.',
+  nearNote:'Travel times from Aldar\'s brochure.',
+  timeline:[['Jan 2026','Dubai Silicon Oasis AED 12.8bn expansion launched: District IO and the Block 14 homes.'],['Dec 2026','The Grounds launches. Phase 1: 1,081 townhouses and villas.'],['2029','Block 14 in Silicon Oasis due to complete, beside the Blue Line.'],['Sep 2029','Dubai Metro Blue Line due to open, with a station planned at the edge of The Grounds.'],['Q1 2031','Phase 1 handover.'],['Over 5 to 6 years','Later phases: up to 12,000+ homes in total, 71,000 sq m of Grade A offices, a 10,000 sq m hospital, 2 schools and Vital House.']],
+  devLead:'Aldar is Abu Dhabi\'s largest listed developer, behind Saadiyat and Yas Island. Since 2023 it has built in Dubai through a joint venture with Dubai Holding, the Dubai government\'s investment group. The Grounds is their fourth community together, after Haven, Athlon and The Wilds.',
+  developer:[['AED 71.6bn','development backlog, Sep 2026'],['AED 7.1bn','net profit, first nine months of 2026, up 19%'],['Sold out','Haven, Athlon and The Wilds at launch'],['75%','Haven built, on schedule']],
+  risks:['Handover is Q1 2031, more than four years away. Later phases (offices, hospital, schools, Vital House) have no fixed dates.','The metro station is planned, not built. The Blue Line itself is due in Sep 2029.','40% is due at handover on the standard plan, so you need cash or mortgage approval in 2031.','Phase 1 is 1,081 homes and 59% are 3 bed townhouses, so many similar homes will reach the resale and rental market at the same time.','Dubai home sales fell 38% year on year in Q3 2026 and prices were flat to slightly down.','Service charges are not published yet.','The comparison uses starting prices from developer launches, and area figures are asking prices, not transactions.','The pin on the map is approximate.'],
+  enqLead:'Plot availability, facade options and the full brochure, from the Rayna Properties team.',
+  faq:[['Does it qualify for the UAE Golden Visa?','Every home type is valued above the AED 2M property threshold. Dubai no longer requires a minimum down payment, and off-plan homes are assessed case by case with a letter from the developer. Confirm the current rules with the GDRFA before applying.'],['What fees do I pay on top?','The Dubai Land Department charges 4% of the price to register an off-plan home, plus small admin fees. The calculator includes the 4%.'],['Which payment plan should I choose?','Paying earlier buys a discount: 80/20 gives a 2% rebate and full payment gives 4% off. On a 3 bed townhouse that is about AED 53K or AED 106K. Switch plans in the calculator to compare the cash you need and the return on it.'],['What are the service charges?','Not published yet. We will add them as soon as Aldar releases them.'],['Can I get a mortgage for the 40% at handover?','Yes, UAE banks finance completed homes, subject to your income and their valuation. We can introduce mortgage advisers before handover.'],['What is a "vitality community"?','A masterplan built around movement and wellbeing: 29 km of trails, an 11 km cycling network, two signature clubhouses (the Life Club and Vital House), and schools, offices, shops and a hospital within the community.'],['What comes with the home?','Private outdoor space, white goods, and a choice of a light or dark interior palette. Townhouses come in four facade styles and villas in two.']],
+  checked:'12 Dec 2026',
+  sources:[['Aldar brochure and factsheet for The Grounds, and Arden 1 payment plan (Dec 2026)',''],['Rayna Properties townhouse launch comparison (Dec 2026)',''],['Savills: Dubai residential market enters a period of stabilisation (Oct 2026)','https://www.savills.co.uk/insight-and-opinion/savills-news/396705/dubai-residential-market-enters-period-of-stabilisation-as-buyer-selectivity-increases'],['Bayut Dubai Sales Market Report Q3 2026','https://bayut.com/mybayut/dubai-sales-market-report-q3-2026'],['Gulf News: District IO and the Silicon Oasis expansion','https://gulfnews.com/uae/government/sheikh-mohammed-launches-district-io-to-add-dh103bn-to-uae-gdp-in-10-years-1.500416989'],['The National: Aldar Q3 2026 results','https://www.thenationalnews.com/business/property/2026/10/27/aldar-reports-25-jump-in-q3-net-profit-amid-launch-of-new-projects/'],['Khaleej Times: Aldar nine-month profit','https://www.khaleejtimes.com/business/aldars-diversified-investments-drive-9-month-profit-to-dh71-billion'],['Metropolitan: Aldar launches The Grounds','https://metropolitan.realestate/media/news/aldar-launches-the-grounds/'],['What\'s On: Blue Line to open Sep 2029','https://whatson.ae/2024/12/dubai-metro-blue-line-to-launch-in-september-2029/'],['Khaleej Times: Dubai drops minimum down payment for Golden Visa','https://www.khaleejtimes.com/business/property/uae-golden-visa-dubai-drops-minimum-down-payment-required-for-property-owners']]
+ }
+};
+const repEl=document.createElement('div');repEl.className='rep';repEl.id='rep';repEl.setAttribute('role','dialog');repEl.setAttribute('aria-label','Investor report');document.body.appendChild(repEl);
+let filmT=null,repCur=null;
+const aed=v=>'AED '+Math.round(v).toLocaleString('en-US');
+const aedS=v=>v>=1e6?'AED '+(v/1e6).toFixed(2)+'M':'AED '+Math.round(v/1e3)+'K';
+function openReport(id){const p=PROJECTS.find(x=>x.id===id),R=REPORTS[id];if(!p||!R)return;repCur=id;
+ const maxB=Math.max(...R.bench.map(b=>b[1]));
+ repEl.innerHTML='<nav class="rnav">'+(SOLO?'<span class="rbrand">Rayna Properties</span>':'<button class="x" type="button" id="rpx" aria-label="Back to map">←</button>')+'<div class="lk">'+[['r-case','Investment case'],['r-calc','Calculator'],['r-lay','Layouts'],['r-exp','Experience'],['r-loc','Location'],['r-dev','Developer'],['r-risk','Risks'],['r-faq','FAQ']].map(([a,n])=>'<a href="#'+a+'" data-j="'+a+'">'+n+'</a>').join('')+'</div><button class="cta" type="button" data-j="r-enq">Enquire</button></nav>'+
+ '<header class="film" id="film">'+R.film.map((f,i)=>'<img src="'+esc(f[0])+'" alt="'+esc(f[1])+'"'+(i?' loading="lazy"':'')+'>').join('')+'<div class="fdots">'+R.film.map((f,i)=>'<button type="button" aria-label="Show '+esc(f[1])+'" data-f="'+i+'"></button>').join('')+'</div><div class="fcapt" id="fcapt"></div><div class="fcap"><small>'+esc(p.developer)+' · '+esc(p.area)+'</small><h2>'+esc(p.name)+'</h2><p>'+esc(R.tagline)+'</p><div class="fstats"><div><b>'+fmt(p.priceFrom)+'</b><span>starting price</span></div><div><b>'+(psf(p)||0).toLocaleString()+'</b><span>AED per sq ft</span></div><div><b>'+esc(R.planLabel||p.paymentPlan.join('/'))+'</b><span>payment plan</span></div><div><b>'+esc(p.handover)+'</b><span>handover</span></div></div></div></header>'+
+ '<section class="rs" id="r-case"><h2>The investment case in three numbers</h2><p class="lead">'+esc(p.community)+'</p><div class="g3">'+R.thesis.map(t=>'<div class="tile"><div class="big">'+esc(t[0])+'</div><h3>'+esc(t[1])+'</h3><p>'+esc(t[2])+'</p></div>').join('')+'</div>'+
+  '<div class="g2" style="margin-top:34px"><div><h3 style="font-size:20px;margin-bottom:4px">Where the price sits</h3><p class="note" style="margin:0 0 8px">'+esc(R.benchNote||'AED per sq ft. Area figures are average asking prices; Equinox is the launch price.')+'</p><div class="bm">'+R.bench.map(b=>'<div class="r'+(b[3]?' me':'')+'"><span>'+esc(b[0])+'</span><div class="t"><i style="width:'+(b[1]/maxB*100).toFixed(1)+'%"></i></div><span class="v">'+b[1].toLocaleString()+'</span></div>').join('')+'</div></div>'+
+  '<div><h3 style="font-size:20px;margin-bottom:12px">'+esc(R.marketTitle||'Abu Dhabi right now')+'</h3><div class="res2">'+R.market.map(m=>'<div><b>'+esc(m[0])+'</b><span>'+esc(m[1])+'</span></div>').join('')+'</div><p class="note" style="margin-top:12px">'+esc(R.marketNote||'Branded homes in Dubai sold for about 40% more per sq ft than non-branded homes in H1 2025.')+'</p></div></div>'+(R.compare?'<h3 style="font-size:20px;margin:38px 0 4px">'+esc(R.compare.title)+'</h3><p class="note" style="margin:0 0 10px">'+esc(R.compare.note)+'</p><div class="scroll"><table class="dims cmp"><tr>'+R.compare.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+R.compare.rows.map(r=>'<tr'+(r[0]===p.name?' class="me"':'')+'>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div>':'')+'</section>'+
+ '<section class="rs" id="r-calc"><h2>Run your own numbers</h2><p class="lead">Pick a unit and set your own assumptions. This is an illustration to help you think, not a forecast or advice.</p><div class="calc"><div class="ctrls"><label>Unit</label><div class="useg" id="cu">'+R.units.map((u,i)=>'<button type="button" data-u="'+i+'" aria-pressed="'+(!i)+'"><b>'+esc(u.name)+'</b><span>'+esc(u.type)+' · '+aedS(u.price)+'</span></button>').join('')+'</div>'+(R.plans?'<label>Payment plan</label><div class="useg" id="cp">'+R.plans.map((pl,i)=>'<button type="button" data-p="'+i+'" aria-pressed="'+(!i)+'"><b>'+esc(pl.name)+'</b><span>'+esc(pl.sub)+'</span></button>').join('')+'</div>':'')+
+  '<label for="cg">Yearly price growth until handover <output id="cgo"></output></label><input type="range" id="cg" min="0" max="12" step="0.5" value="5">'+
+  '<label for="cr">'+esc(R.premLabel||'Rent premium for the Equinox brand')+' <output id="cro"></output></label><input type="range" id="cr" min="'+(R.premMin||0)+'" max="'+(R.premMax||40)+'" step="5" value="'+(R.premDefault==null?10:R.premDefault)+'">'+
+  '<p class="note" style="margin-top:14px">'+esc(R.calcNote||('Rent starts from the Al Maryah Island market rate: '+R.rentNote+' Returns include the full 2% registration fee and ignore service charges, which are not yet published.'))+'</p></div>'+
+  '<div><div class="res2" id="cres"></div><div class="sched" id="csch"></div></div></div></section>'+
+ '<section class="rs" id="r-lay"><h2>'+esc(R.layTitle||'Three layouts, each for a different buyer')+'</h2><div class="utabs" id="lt">'+R.units.map((u,i)=>'<button type="button" data-l="'+i+'" aria-pressed="'+(!i)+'">'+esc(u.name)+' · '+esc(u.type)+'</button>').join('')+'</div><div id="lv"></div></section>'+
+ '<section class="rs" id="r-exp"><h2>Life inside</h2><p class="lead">'+esc(R.expLead||'Resident-only floors run by Equinox: strength floor, fitness zone, yoga studio, recovery studios, treatment rooms, a members\' lounge, cinema, sky terrace and 24/7 concierge, with a direct link to the Equinox Hotel and its flagship club.')+'</p><div class="mas">'+p.gallery.map((g,i)=>'<button type="button" data-g="'+i+'"><img src="'+esc(g[0])+'" alt="'+esc(g[1])+'" loading="lazy"><span>'+esc(g[1])+'</span></button>').join('')+'</div></section>'+
+ '<section class="rs" id="r-loc"><h2>Location and what\'s coming</h2><div class="g2"><div><ul class="near">'+p.nearby.map(r=>'<li><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></li>').join('')+'</ul><p class="note">'+esc(R.nearNote||'Travel times from Modon\'s brochure.')+'</p>'+(SOLO?'':'<button class="ghost" type="button" id="rmap" style="margin-top:10px">See it on the 3D map</button>')+'<h3 style="margin-top:22px">Nearest essentials</h3>'+essList(p)+'</div><div class="tl">'+R.timeline.map(t=>'<div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p></div>').join('')+'</div></div></section>'+
+ '<section class="rs" id="r-dev"><h2>Who is building it</h2><p class="lead">'+esc(R.devLead||'Modon is one of Abu Dhabi\'s largest listed master developers. Equinox brings the brand, design standards and day-to-day operation of the residents\' amenities.')+'</p><div class="res2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+R.developer.map(d=>'<div><b>'+esc(d[0])+'</b><span>'+esc(d[1])+'</span></div>').join('')+'</div></section>'+
+ '<section class="rs" id="r-risk"><h2>What to weigh before you buy</h2><ul class="risk">'+R.risks.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul></section>'+
+ '<section class="rs faq" id="r-faq"><h2>Questions investors ask</h2>'+R.faq.map(f=>'<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>').join('')+'</section>'+
+ '<section class="rs" id="r-enq"><div class="g2"><div><h2 style="font-size:clamp(26px,3.4vw,40px)">Get the price list and available units</h2><p class="lead" style="margin-top:10px">'+esc(R.enqLead||'Floor-by-floor availability, view premiums and the full brochure, from the Rayna Properties team.')+'</p></div><form class="lead" id="rlead" novalidate><div class="r2"><input name="nm" placeholder="Full name" autocomplete="name" aria-label="Full name"><input name="ph" type="tel" placeholder="Phone or WhatsApp" autocomplete="tel" aria-label="Phone or WhatsApp"></div><input name="em" type="email" placeholder="Email (optional)" autocomplete="email" aria-label="Email"><select name="un" aria-label="Unit of interest">'+R.units.map(u=>'<option>'+esc(u.name+' · '+u.type+' · from '+aedS(u.price))+'</option>').join('')+'</select><label class="note" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="ok" style="width:18px;height:18px;margin-top:2px;flex:none"> I agree to be contacted by Rayna Properties about this project.</label><button class="cta" type="submit">Send me the price list</button><p class="note" id="rlm" role="status"></p></form></div></section>'+
+ '<section class="rs rsrc" style="border:0"><h3 style="font-size:15px;color:var(--ink);margin-bottom:8px">Sources</h3>'+R.sources.map(s=>s[1]?'<a href="'+esc(s[1])+'" target="_blank" rel="noopener">'+esc(s[0])+'</a>':esc(s[0])).join(' · ')+'<p>Figures checked on '+esc(R.checked||'10 Dec 2026')+'. Prices, plans and availability can change; confirm before booking. This page is marketing information, not financial advice.</p></section>';
+ repEl.classList.add('show');document.body.classList.add('repon');repEl.scrollTop=0;document.body.style.overflow='hidden';hs('#d-'+id);
+ // film
+ const imgs=[...repEl.querySelectorAll('.film img')],dots=[...repEl.querySelectorAll('.fdots button')];let fi=-1;
+ const show=i=>{fi=i;imgs.forEach((im,k)=>{im.classList.toggle('on',k===i)});dots.forEach((d,k)=>d.classList.toggle('on',k===i));$('fcapt').textContent=R.film[i][1]};
+ show(0);clearInterval(filmT);if(!reduce)filmT=setInterval(()=>show((fi+1)%imgs.length),6000);
+ repEl.querySelector('.fdots').onclick=e=>{const b=e.target.closest('[data-f]');if(b){show(+b.dataset.f);clearInterval(filmT)}};
+ // nav
+ if($('rpx'))$('rpx').onclick=closeReport;
+ repEl.querySelector('.rnav').onclick=e=>{const a=e.target.closest('[data-j]');if(!a)return;e.preventDefault();const t=$(a.dataset.j);if(t)repEl.scrollTo({top:t.offsetTop-56,behavior:reduce?'auto':'smooth'})};
+ // calculator
+ let ui=0,pi=0;const cg=$('cg'),cr=$('cr');const SCH=()=>R.plans?R.plans[pi].schedule:R.schedule;
+ function calc(){const u=R.units[ui],g=+cg.value/100,prem=+cr.value/100;$('cgo').textContent=cg.value+'% a year';$('cro').textContent=(+cr.value>=0?'+':'')+cr.value+'%';
+  const S=SCH(),disc=R.plans?R.plans[pi].disc:0,pp=u.price*(1-disc);
+  const pre=S.slice(0,-1).reduce((s,x)=>s+x[0],0)/100;const fee=(R.fee||.02)*pp;const cash=pre*pp+fee;
+  const val=u.price*Math.pow(1+g,R.yearsToHandover);const gain=val-pp;const roc=gain/cash;
+  const rent=u.sqft*R.marketRentPsf*(1+prem);const yld=rent/pp;
+  let cum=0,gv='after handover';for(const s of S){cum+=s[0]/100*pp;if(cum>=2e6-1){gv=s[1].replace(' · handover','');break}}
+  $('cres').innerHTML='<div><b>'+aed(cash)+'</b><span>cash in before handover, incl. '+Math.round((R.fee||.02)*100)+'% fee'+(disc?', after '+Math.round(disc*100)+'% off':'')+'</span></div><div><b>'+aed(val)+'</b><span>illustrative value at handover</span></div><div class="hi"><b>'+(roc>=0?'+':'')+(roc*100).toFixed(0)+'%</b><span>gain on cash invested by handover ('+aedS(gain)+')</span></div><div class="hi"><b>'+(yld*100).toFixed(1)+'%</b><span>gross rental yield, about '+aed(rent/12)+' a month</span></div><div style="grid-column:1/-1"><b style="font-size:16px">Golden Visa: AED 2M paid by '+esc(gv)+'</b><span>The unit is above the AED 2M value threshold. See the FAQ for the off-plan rule.</span></div>';
+  const mx=Math.max(...S.map(s=>s[0]));
+  $('csch').innerHTML='<h3 style="font-size:15px;margin:6px 0 4px">Your payment schedule'+(disc?' · you pay '+aed(pp):'')+'</h3>'+S.map((s,k)=>'<div class="row'+(k===S.length-1?' ho':'')+'"><span>'+esc(s[1])+'</span><div class="bar2"><i style="width:'+(s[0]/mx*100)+'%"></i></div><span class="v">'+aed(s[0]/100*pp)+'</span></div>').join('')}
+ $('cu').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;ui=+b.dataset.u;$('cu').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));calc()};
+ if(R.plans)$('cp').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pi=+b.dataset.p;$('cp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));calc()};
+ cg.oninput=calc;cr.oninput=calc;calc();
+ // layouts
+ const lay=i=>{const u=R.units[i];$('lt').querySelectorAll('button').forEach((x,k)=>x.setAttribute('aria-pressed',k===i));
+  $('lv').innerHTML='<div class="g2"><div class="plimg" data-pl="'+i+'"><img src="'+esc(u.plan)+'" alt="'+esc(u.name)+' floor plan"></div><div><h3 style="font-size:24px">'+esc(u.name)+' · '+esc(u.type)+'</h3><p style="color:#cfdad8;margin:6px 0 14px">'+esc(u.suits)+'</p><div class="res2" style="margin-bottom:14px"><div><b>'+aedS(u.price)+'</b><span>'+esc(u.priceWord||'from')+'</span></div><div><b>'+u.sqm+' sq m</b><span>'+u.sqft.toLocaleString()+' sq ft, average</span></div><div><b>'+Math.round(u.price/u.sqft).toLocaleString()+'</b><span>AED per sq ft</span></div><div><b style="font-size:16px;white-space:normal">'+esc(u.views)+'</b><span>'+esc(u.levels)+'</span></div></div><table class="dims"><tr><th>'+(u.facts?'Detail':'Room')+'</th><th>'+(u.facts?'':'Size')+'</th></tr>'+(u.facts||u.dims).map(d=>'<tr><td>'+esc(d[0])+'</td><td>'+esc(d[1])+'</td></tr>').join('')+'</table><p class="note">'+esc(R.planNote||'Indicative plans from Modon, subject to change.')+'</p></div></div>'};
+ $('lt').onclick=e=>{const b=e.target.closest('[data-l]');if(b)lay(+b.dataset.l)};lay(0);
+ $('lv').onclick=e=>{const pl=e.target.closest('[data-pl]');if(pl)openLb(R.units.map(u=>[u.plan,u.name+' · '+u.type]),+pl.dataset.pl)};
+ repEl.querySelector('.mas').onclick=e=>{const g=e.target.closest('[data-g]');if(g)openLb(p.gallery,+g.dataset.g)};
+ if($('rmap'))$('rmap').onclick=()=>{closeReport();openProject(id)};
+ const f=$('rlead');f.addEventListener('submit',e=>{e.preventDefault();if(!f.nm.value.trim()||!f.ph.value.trim()||!f.ok.checked){$('rlm').textContent='Please add your name and phone, and tick the box.';return}
+  f.outerHTML='<div class="ok"><b>Thank you, '+esc(f.nm.value.trim().split(' ')[0])+'.</b> We\'ll send the '+esc(p.name)+' price list shortly.<p class="note" style="margin:6px 0 0">Preview: this form is not connected yet, so nothing was sent.</p></div>'});
+}
+function closeReport(){if(SOLO)return;document.body.classList.remove('repon');repEl.classList.remove('show');clearInterval(filmT);document.body.style.overflow='';if(repCur){hs('#p-'+repCur);const id=repCur;repCur=null;if(cur!==id)openProject(id)}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&repCur&&!$('lb').classList.contains('show')){e.stopImmediatePropagation();closeReport()}},true);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('d-')&&h.slice(2)!==repCur)openReport(h.slice(2))});
+{const h=location.hash.slice(1);if(SOLO)setTimeout(()=>openReport(SOLO),0);else if(h.startsWith('d-'))setTimeout(()=>openReport(h.slice(2)),50)}
+}
+</script>
+</body>
+</html>
